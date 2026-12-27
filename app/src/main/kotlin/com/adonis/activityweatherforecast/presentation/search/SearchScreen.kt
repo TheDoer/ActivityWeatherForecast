@@ -1,0 +1,343 @@
+package com.adonis.activityweatherforecast.presentation.search
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import androidx.compose.ui.unit.dp
+import com.adonis.activityweatherforecast.domain.model.City
+import com.adonis.activityweatherforecast.presentation.components.EmptyStateView
+import com.adonis.activityweatherforecast.presentation.components.ErrorView
+import com.adonis.activityweatherforecast.presentation.ui.theme.ActivityWeatherForecastTheme
+
+@Composable
+fun SearchScreen(
+    uiState: SearchUiState,
+    onQueryChanged: (String) -> Unit,
+    onCityClick: (City) -> Unit,
+    onRetry: () -> Unit,
+    onClearError: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Scaffold(
+        modifier = modifier.fillMaxSize()
+    ) { paddingValues ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+        ) {
+            SearchHeader(
+                query = uiState.query,
+                onQueryChanged = onQueryChanged,
+                isLoading = uiState.isLoading,
+                modifier = Modifier.padding(16.dp)
+            )
+
+            SearchContent(
+                uiState = uiState,
+                onCityClick = onCityClick,
+                onRetry = onRetry,
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+}
+
+@Composable
+private fun SearchHeader(
+    query: String,
+    onQueryChanged: (String) -> Unit,
+    isLoading: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val keyboardController = LocalSoftwareKeyboardController.current
+
+    Column(modifier = modifier.fillMaxWidth()) {
+        Text(
+            text = "Activity Weather",
+            style = MaterialTheme.typography.headlineMedium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+
+        Spacer(modifier = Modifier.height(4.dp))
+
+        Text(
+            text = "Find the best days for your activities",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        OutlinedTextField(
+            value = query,
+            onValueChange = onQueryChanged,
+            modifier = Modifier.fillMaxWidth(),
+            placeholder = {
+                Text("Search for a city...")
+            },
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Default.Search,
+                    contentDescription = "Search"
+                )
+            },
+            trailingIcon = {
+                if (isLoading) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(24.dp),
+                        strokeWidth = 2.dp
+                    )
+                } else if (query.isNotEmpty()) {
+                    IconButton(onClick = { onQueryChanged("") }) {
+                        Icon(
+                            imageVector = Icons.Default.Clear,
+                            contentDescription = "Clear search"
+                        )
+                    }
+                }
+            },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+            keyboardActions = KeyboardActions(
+                onSearch = { keyboardController?.hide() }
+            )
+        )
+    }
+}
+
+@Composable
+private fun SearchContent(
+    uiState: SearchUiState,
+    onCityClick: (City) -> Unit,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier = modifier.fillMaxSize()) {
+        when {
+            uiState.errorMessage != null -> {
+                ErrorView(
+                    title = "Search failed",
+                    message = uiState.errorMessage,
+                    onRetry = onRetry
+                )
+            }
+            uiState.showEmptyState -> {
+                EmptyStateView(
+                    message = "No cities found for \"${uiState.query}\""
+                )
+            }
+            uiState.showResults -> {
+                CityList(
+                    cities = uiState.cities,
+                    onCityClick = onCityClick
+                )
+            }
+            uiState.query.isEmpty() -> {
+                SearchPrompt()
+            }
+        }
+    }
+}
+
+@Composable
+private fun CityList(
+    cities: List<City>,
+    onCityClick: (City) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        items(
+            items = cities,
+            key = { it.id }
+        ) { city ->
+            CityItem(
+                city = city,
+                onClick = { onCityClick(city) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun CityItem(
+    city: City,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant
+        )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = Icons.Default.LocationOn,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(24.dp)
+            )
+
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 12.dp)
+            ) {
+                Text(
+                    text = city.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                Text(
+                    text = city.admin1?.let { "$it, ${city.country}" } ?: city.country,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchPrompt(
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+        modifier = modifier
+            .fillMaxSize()
+            .padding(24.dp)
+    ) {
+        Icon(
+            imageVector = Icons.Default.Search,
+            contentDescription = null,
+            modifier = Modifier.size(64.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        Text(
+            text = "Search for a city to see weather forecasts",
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+// Preview parameter provider for different UI states
+class SearchUiStatePreviewProvider : PreviewParameterProvider<SearchUiState> {
+    override val values = sequenceOf(
+        SearchUiState.Initial,
+        SearchUiState(query = "Lon", isLoading = true),
+        SearchUiState(
+            query = "London",
+            cities = listOf(
+                City(
+                    id = 2643743,
+                    name = "London",
+                    country = "United Kingdom",
+                    admin1 = "England",
+                    latitude = 51.5074,
+                    longitude = -0.1278
+                ),
+                City(
+                    id = 4517009,
+                    name = "London",
+                    country = "United States",
+                    admin1 = "Ohio",
+                    latitude = 39.8864,
+                    longitude = -83.4483
+                )
+            )
+        ),
+        SearchUiState(query = "XYZ123", cities = emptyList()),
+        SearchUiState(query = "Test", errorMessage = "Network error. Please check your connection.")
+    )
+}
+
+@Preview(showBackground = true, showSystemUi = true)
+@Composable
+private fun SearchScreenPreview(
+    @PreviewParameter(SearchUiStatePreviewProvider::class) uiState: SearchUiState
+) {
+    ActivityWeatherForecastTheme {
+        SearchScreen(
+            uiState = uiState,
+            onQueryChanged = {},
+            onCityClick = {},
+            onRetry = {},
+            onClearError = {}
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun CityItemPreview() {
+    ActivityWeatherForecastTheme {
+        CityItem(
+            city = City(
+                id = 2643743,
+                name = "London",
+                country = "United Kingdom",
+                admin1 = "England",
+                latitude = 51.5074,
+                longitude = -0.1278
+            ),
+            onClick = {}
+        )
+    }
+}
