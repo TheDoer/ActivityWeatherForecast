@@ -3,8 +3,13 @@
     <string name="app_name">Activity Weather Forecast</string>
 
     <!-- Search Screen -->
-    <string name="search_placeholder">Search for a city or town…</string>
+    <string name="search_title">Activity Weather</string>
+    <string name="search_subtitle">Find the best days for your activities</string>
+    <string name="search_placeholder">Search for a city…</string>
+    <string name="search_prompt">Search for a city to see weather forecasts</string>
     <string name="search_results">Search Results</string>
+    <string name="search_failed">Search failed</string>
+    <string name="no_results_for">No cities found for \"%1$s\"</string>
     <string name="favorites">Favorites</string>
     <string name="no_results">No cities found</string>
 
@@ -69,10 +74,17 @@
     <string name="suitability_fair">Fair</string>
     <string name="suitability_poor">Poor</string>
 
+    <!-- Day Detail -->
+    <string name="low_temp">Low %1$d°</string>
+    <string name="conditions_format">%1$s conditions</string>
+
     <!-- Activity Detail -->
     <string name="top_3_days">Top 3 Days</string>
     <string name="seven_day_overview">7-Day Overview</string>
     <string name="key_factors">Key Factors</string>
+    <string name="activity_scores">Activity Scores</string>
+    <string name="weather_details">Weather Details</string>
+    <string name="snowfall">Snowfall</string>
 
     <!-- Weather -->
     <string name="temperature">Temperature</string>
@@ -90,8 +102,11 @@
     <!-- Accessibility -->
     <string name="cd_back">Navigate back</string>
     <string name="cd_search">Search for city</string>
+    <string name="cd_clear_search">Clear search</string>
     <string name="cd_favorite">Add to favorites</string>
     <string name="cd_remove_favorite">Remove from favorites</string>
     <string name="cd_suitability_score">Suitability score: %1$s out of 100, rated %2$s</string>
     <string name="cd_view_details">View details</string>
+    <string name="cd_weather_overview">Weather overview: high %1$d degrees, low %2$d degrees</string>
+    <string name="cd_activity_score">%1$s suitability: %2$d out of 100, %3$s conditions</string>
 </resources>
