@@ -14,11 +14,21 @@
 
     <!-- Activities -->
     <string name="activity_skiing">Skiing</string>
+    <string name="activity_skiing_description">Best with cold temps, snow, and low wind</string>
     <string name="activity_surfing">Surfing</string>
+    <string name="activity_surfing_description">Best with moderate wind and warm temps</string>
     <string name="activity_outdoor_sightseeing">Outdoor Sightseeing</string>
+    <string name="activity_outdoor_sightseeing_description">Best with pleasant weather overall</string>
     <string name="activity_indoor_sightseeing">Indoor Sightseeing</string>
+    <string name="activity_indoor_sightseeing_description">Better when outdoor conditions are poor</string>
 
-    <!-- Suitability Labels -->
+    <!-- Suitability Ratings -->
+    <string name="rating_excellent">Excellent</string>
+    <string name="rating_good">Good</string>
+    <string name="rating_fair">Fair</string>
+    <string name="rating_poor">Poor</string>
+
+    <!-- Legacy Suitability Labels (kept for compatibility) -->
     <string name="suitability_excellent">Excellent</string>
     <string name="suitability_good">Good</string>
     <string name="suitability_fair">Fair</string>
