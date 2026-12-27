@@ -1,0 +1,31 @@
+package com.adonis.activityweatherforecast.presentation.forecast
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.adonis.activityweatherforecast.domain.model.City
+
+@Composable
+fun ForecastRoute(
+    city: City,
+    onBackClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: ForecastViewModel = hiltViewModel(),
+) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(city) {
+        viewModel.loadForecast(city)
+    }
+
+    ForecastScreen(
+        uiState = uiState,
+        onActivitySelected = viewModel::onActivitySelected,
+        onBackClick = onBackClick,
+        onRetry = viewModel::onRetry,
+        modifier = modifier
+    )
+}

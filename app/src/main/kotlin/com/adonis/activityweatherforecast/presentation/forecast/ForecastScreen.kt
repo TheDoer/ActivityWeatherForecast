@@ -1,0 +1,668 @@
+package com.adonis.activityweatherforecast.presentation.forecast
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Air
+import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.Thermostat
+import androidx.compose.material.icons.filled.WaterDrop
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.tooling.preview.PreviewParameter
+import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import androidx.compose.ui.unit.dp
+import com.adonis.activityweatherforecast.R
+import com.adonis.activityweatherforecast.domain.model.ActivitySuitability
+import com.adonis.activityweatherforecast.domain.model.ActivityType
+import com.adonis.activityweatherforecast.domain.model.City
+import com.adonis.activityweatherforecast.domain.model.DailyWeather
+import com.adonis.activityweatherforecast.domain.model.SuitabilityRating
+import com.adonis.activityweatherforecast.presentation.components.ErrorView
+import com.adonis.activityweatherforecast.presentation.components.LoadingView
+import com.adonis.activityweatherforecast.presentation.ui.theme.ActivityWeatherForecastTheme
+import com.adonis.activityweatherforecast.presentation.util.formatDayName
+import com.adonis.activityweatherforecast.presentation.util.formatPrecipitationChance
+import com.adonis.activityweatherforecast.presentation.util.formatShortDate
+import com.adonis.activityweatherforecast.presentation.util.formatTemperatureRange
+import com.adonis.activityweatherforecast.presentation.util.formatWindSpeed
+import kotlinx.datetime.LocalDate
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ForecastScreen(
+    uiState: ForecastUiState,
+    onActivitySelected: (ActivityType) -> Unit,
+    onBackClick: () -> Unit,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        topBar = {
+            TopAppBar(
+                title = {
+                    Column {
+                        Text(
+                            text = uiState.city?.name ?: "",
+                            style = MaterialTheme.typography.titleLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        uiState.city?.let { city ->
+                            Text(
+                                text = city.admin1?.let { "$it, ${city.country}" } ?: city.country,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                    }
+                },
+                navigationIcon = {
+                    IconButton(onClick = onBackClick) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.cd_back)
+                        )
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(
+                    containerColor = MaterialTheme.colorScheme.surface
+                )
+            )
+        }
+    ) { paddingValues ->
+        ForecastContent(
+            uiState = uiState,
+            onActivitySelected = onActivitySelected,
+            onRetry = onRetry,
+            modifier = Modifier.padding(paddingValues)
+        )
+    }
+}
+
+@Composable
+private fun ForecastContent(
+    uiState: ForecastUiState,
+    onActivitySelected: (ActivityType) -> Unit,
+    onRetry: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Box(modifier = modifier.fillMaxSize()) {
+        when {
+            uiState.isLoading -> {
+                LoadingView()
+            }
+
+            uiState.errorMessage != null -> {
+                ErrorView(
+                    title = stringResource(R.string.error_generic),
+                    message = uiState.errorMessage,
+                    onRetry = onRetry
+                )
+            }
+
+            uiState.showContent -> {
+                Column(modifier = Modifier.fillMaxSize()) {
+                    ActivitySelector(
+                        selectedActivity = uiState.selectedActivity,
+                        onActivitySelected = onActivitySelected,
+                        modifier = Modifier.padding(vertical = 8.dp)
+                    )
+
+                    ForecastSummary(
+                        bestDay = uiState.bestDay,
+                        goodDaysCount = uiState.goodDaysCount,
+                        selectedActivity = uiState.selectedActivity,
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    Text(
+                        text = stringResource(R.string.next_7_days),
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    )
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    DaysList(
+                        days = uiState.sortedByActivity,
+                        selectedActivity = uiState.selectedActivity,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun ActivitySelector(
+    selectedActivity: ActivityType,
+    onActivitySelected: (ActivityType) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    LazyRow(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp)
+    ) {
+        items(ActivityType.entries.toList()) { activity ->
+            ActivityChip(
+                activity = activity,
+                isSelected = activity == selectedActivity,
+                onClick = { onActivitySelected(activity) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun ActivityChip(
+    activity: ActivityType,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    FilterChip(
+        selected = isSelected,
+        onClick = onClick,
+        label = {
+            Text(
+                text = stringResource(activity.labelResId),
+                style = MaterialTheme.typography.labelLarge
+            )
+        },
+        modifier = modifier,
+        colors = FilterChipDefaults.filterChipColors(
+            selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+            selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
+        )
+    )
+}
+
+@Composable
+private fun ForecastSummary(
+    bestDay: DailyWeather?,
+    goodDaysCount: Int,
+    selectedActivity: ActivityType,
+    modifier: Modifier = Modifier,
+) {
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp)
+        ) {
+            bestDay?.let { day ->
+                val suitability = day.getSuitability(selectedActivity)
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = stringResource(R.string.best_day),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Text(
+                            text = "${day.date.formatDayName()}, ${day.date.formatShortDate()}",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+
+                    SuitabilityBadge(
+                        suitability = suitability,
+                        size = SuitabilityBadgeSize.Large
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(12.dp))
+
+                Text(
+                    text = "$goodDaysCount of 7 days rated Good or better for ${stringResource(selectedActivity.labelResId)}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun DaysList(
+    days: List<DailyWeather>,
+    selectedActivity: ActivityType,
+    modifier: Modifier = Modifier,
+) {
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        items(
+            items = days,
+            key = { it.date.toString() }
+        ) { day ->
+            DayCard(
+                day = day,
+                selectedActivity = selectedActivity
+            )
+        }
+    }
+}
+
+@Composable
+fun DayCard(
+    day: DailyWeather,
+    selectedActivity: ActivityType,
+    modifier: Modifier = Modifier,
+) {
+    val suitability = day.getSuitability(selectedActivity)
+
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceVariant
+        )
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = day.date.formatDayName(),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = day.date.formatShortDate(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                SuitabilityBadge(
+                    suitability = suitability,
+                    size = SuitabilityBadgeSize.Medium
+                )
+            }
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            SuitabilityProgressBar(
+                score = suitability.score,
+                rating = suitability.rating,
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(modifier = Modifier.height(12.dp))
+
+            WeatherDetails(
+                day = day,
+                modifier = Modifier.fillMaxWidth()
+            )
+        }
+    }
+}
+
+enum class SuitabilityBadgeSize {
+    Medium, Large
+}
+
+@Composable
+fun SuitabilityBadge(
+    suitability: ActivitySuitability,
+    size: SuitabilityBadgeSize,
+    modifier: Modifier = Modifier,
+) {
+    val backgroundColor = when (suitability.rating) {
+        SuitabilityRating.EXCELLENT -> Color(0xFF4CAF50)
+        SuitabilityRating.GOOD -> Color(0xFF8BC34A)
+        SuitabilityRating.FAIR -> Color(0xFFFFC107)
+        SuitabilityRating.POOR -> Color(0xFFFF5722)
+    }
+
+    val badgeSize = when (size) {
+        SuitabilityBadgeSize.Medium -> 48.dp
+        SuitabilityBadgeSize.Large -> 56.dp
+    }
+
+    val textStyle = when (size) {
+        SuitabilityBadgeSize.Medium -> MaterialTheme.typography.titleMedium
+        SuitabilityBadgeSize.Large -> MaterialTheme.typography.titleLarge
+    }
+
+    val accessibilityDescription = stringResource(
+        R.string.cd_suitability_score,
+        suitability.score.toString(),
+        stringResource(suitability.rating.labelResId)
+    )
+
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = modifier
+            .size(badgeSize)
+            .clip(CircleShape)
+            .background(backgroundColor)
+            .semantics { contentDescription = accessibilityDescription }
+    ) {
+        Text(
+            text = suitability.score.toString(),
+            style = textStyle,
+            fontWeight = FontWeight.Bold,
+            color = Color.White,
+            textAlign = TextAlign.Center
+        )
+    }
+}
+
+@Composable
+private fun SuitabilityProgressBar(
+    score: Int,
+    rating: SuitabilityRating,
+    modifier: Modifier = Modifier,
+) {
+    val progressColor = when (rating) {
+        SuitabilityRating.EXCELLENT -> Color(0xFF4CAF50)
+        SuitabilityRating.GOOD -> Color(0xFF8BC34A)
+        SuitabilityRating.FAIR -> Color(0xFFFFC107)
+        SuitabilityRating.POOR -> Color(0xFFFF5722)
+    }
+
+    Column(modifier = modifier) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Text(
+                text = stringResource(rating.labelResId),
+                style = MaterialTheme.typography.labelMedium,
+                color = progressColor
+            )
+            Text(
+                text = "$score/100",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+
+        Spacer(modifier = Modifier.height(4.dp))
+
+        LinearProgressIndicator(
+            progress = { score / 100f },
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(8.dp)
+                .clip(RoundedCornerShape(4.dp)),
+            color = progressColor,
+            trackColor = MaterialTheme.colorScheme.surfaceVariant,
+            strokeCap = StrokeCap.Round
+        )
+    }
+}
+
+@Composable
+private fun WeatherDetails(
+    day: DailyWeather,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        WeatherDetailItem(
+            icon = Icons.Default.Thermostat,
+            value = day.temperatureMax.formatTemperatureRange(day.temperatureMin),
+            label = stringResource(R.string.temperature)
+        )
+
+        WeatherDetailItem(
+            icon = Icons.Default.Air,
+            value = day.windSpeedMax.formatWindSpeed(),
+            label = stringResource(R.string.wind)
+        )
+
+        WeatherDetailItem(
+            icon = Icons.Default.WaterDrop,
+            value = day.precipitationProbability.formatPrecipitationChance(),
+            label = stringResource(R.string.rain)
+        )
+
+        WeatherDetailItem(
+            icon = Icons.Default.Cloud,
+            value = "${day.cloudCoverAvg}%",
+            label = "Cloud"
+        )
+    }
+}
+
+@Composable
+private fun WeatherDetailItem(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    value: String,
+    label: String,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = modifier
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            modifier = Modifier.size(20.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+
+        Spacer(modifier = Modifier.height(4.dp))
+
+        Text(
+            text = value,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Medium
+        )
+
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+// Preview data
+private val previewCity = City(
+    id = 2643743,
+    name = "London",
+    country = "United Kingdom",
+    admin1 = "England",
+    latitude = 51.5074,
+    longitude = -0.1278
+)
+
+private fun createPreviewDailyWeather(
+    daysFromNow: Int,
+    skiingScore: Int,
+    surfingScore: Int,
+    outdoorScore: Int,
+    indoorScore: Int,
+    tempMax: Double = 20.0,
+    tempMin: Double = 12.0,
+    precipProb: Int = 20,
+    windSpeed: Double = 15.0,
+    cloudCover: Int = 40
+): DailyWeather {
+    val date = LocalDate(2024, 7, 15 + daysFromNow)
+    return DailyWeather(
+        date = date,
+        temperatureMax = tempMax,
+        temperatureMin = tempMin,
+        precipitationProbability = precipProb,
+        precipitationSum = 0.0,
+        windSpeedMax = windSpeed,
+        uvIndexMax = 5.0,
+        cloudCoverAvg = cloudCover,
+        snowfallSum = 0.0,
+        weatherCode = 1,
+        suitabilityScores = mapOf(
+            ActivityType.SKIING to ActivitySuitability(ActivityType.SKIING, skiingScore),
+            ActivityType.SURFING to ActivitySuitability(ActivityType.SURFING, surfingScore),
+            ActivityType.OUTDOOR_SIGHTSEEING to ActivitySuitability(ActivityType.OUTDOOR_SIGHTSEEING, outdoorScore),
+            ActivityType.INDOOR_SIGHTSEEING to ActivitySuitability(ActivityType.INDOOR_SIGHTSEEING, indoorScore)
+        )
+    )
+}
+
+private val previewDailyWeather = listOf(
+    createPreviewDailyWeather(0, skiingScore = 20, surfingScore = 65, outdoorScore = 85, indoorScore = 25),
+    createPreviewDailyWeather(1, skiingScore = 15, surfingScore = 70, outdoorScore = 90, indoorScore = 20),
+    createPreviewDailyWeather(2, skiingScore = 25, surfingScore = 55, outdoorScore = 60, indoorScore = 50, precipProb = 60),
+    createPreviewDailyWeather(3, skiingScore = 30, surfingScore = 45, outdoorScore = 45, indoorScore = 65, precipProb = 80),
+    createPreviewDailyWeather(4, skiingScore = 18, surfingScore = 75, outdoorScore = 78, indoorScore = 30),
+    createPreviewDailyWeather(5, skiingScore = 22, surfingScore = 60, outdoorScore = 72, indoorScore = 35),
+    createPreviewDailyWeather(6, skiingScore = 28, surfingScore = 50, outdoorScore = 55, indoorScore = 55, precipProb = 50)
+)
+
+class ForecastUiStatePreviewProvider : PreviewParameterProvider<ForecastUiState> {
+    override val values = sequenceOf(
+        ForecastUiState(isLoading = true, city = previewCity),
+        ForecastUiState(
+            city = previewCity,
+            dailyWeather = previewDailyWeather,
+            selectedActivity = ActivityType.OUTDOOR_SIGHTSEEING
+        ),
+        ForecastUiState(
+            city = previewCity,
+            dailyWeather = previewDailyWeather,
+            selectedActivity = ActivityType.SURFING
+        ),
+        ForecastUiState(
+            city = previewCity,
+            errorMessage = "Failed to load forecast. Please check your connection."
+        )
+    )
+}
+
+@Preview(showBackground = true, showSystemUi = true)
+@Composable
+private fun ForecastScreenPreview(
+    @PreviewParameter(ForecastUiStatePreviewProvider::class) uiState: ForecastUiState
+) {
+    ActivityWeatherForecastTheme {
+        ForecastScreen(
+            uiState = uiState,
+            onActivitySelected = {},
+            onBackClick = {},
+            onRetry = {}
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun DayCardPreview() {
+    ActivityWeatherForecastTheme {
+        DayCard(
+            day = previewDailyWeather.first(),
+            selectedActivity = ActivityType.OUTDOOR_SIGHTSEEING
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun ActivitySelectorPreview() {
+    ActivityWeatherForecastTheme {
+        ActivitySelector(
+            selectedActivity = ActivityType.SURFING,
+            onActivitySelected = {}
+        )
+    }
+}
+
+@Preview(showBackground = true)
+@Composable
+private fun SuitabilityBadgePreview() {
+    ActivityWeatherForecastTheme {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.padding(16.dp)
+        ) {
+            SuitabilityBadge(
+                suitability = ActivitySuitability(ActivityType.OUTDOOR_SIGHTSEEING, 92),
+                size = SuitabilityBadgeSize.Large
+            )
+            SuitabilityBadge(
+                suitability = ActivitySuitability(ActivityType.OUTDOOR_SIGHTSEEING, 72),
+                size = SuitabilityBadgeSize.Medium
+            )
+            SuitabilityBadge(
+                suitability = ActivitySuitability(ActivityType.OUTDOOR_SIGHTSEEING, 48),
+                size = SuitabilityBadgeSize.Medium
+            )
+            SuitabilityBadge(
+                suitability = ActivitySuitability(ActivityType.OUTDOOR_SIGHTSEEING, 25),
+                size = SuitabilityBadgeSize.Medium
+            )
+        }
+    }
+}
