@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
+import com.adonis.activityweatherforecast.presentation.navigation.AppNavHost
 import com.adonis.activityweatherforecast.presentation.ui.theme.ActivityWeatherForecastTheme
 import dagger.hilt.android.AndroidEntryPoint
 
@@ -22,7 +23,6 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    // Navigation will be added here
                     AppNavHost()
                 }
             }
