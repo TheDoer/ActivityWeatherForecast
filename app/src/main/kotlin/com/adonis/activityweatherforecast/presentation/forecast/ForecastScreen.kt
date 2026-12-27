@@ -245,22 +245,42 @@ private fun ForecastSummary(
         ) {
             bestDay?.let { day ->
                 val suitability = day.getSuitability(selectedActivity)
+                val activityName = stringResource(selectedActivity.labelResId)
+                val ratingLabel = stringResource(suitability.rating.labelResId)
+                val hasNoFavorableDays = goodDaysCount == 0
 
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalAlignment = Alignment.Top
                 ) {
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            text = stringResource(R.string.best_day),
+                            text = stringResource(R.string.best_available_day),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+
+                        Spacer(modifier = Modifier.height(4.dp))
+
                         Text(
                             text = "${day.date.formatDayName()}, ${day.date.formatShortDate()}",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.SemiBold
+                        )
+
+                        Spacer(modifier = Modifier.height(2.dp))
+
+                        Text(
+                            text = stringResource(R.string.conditions_label, ratingLabel),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = getSuitabilityColor(suitability.rating)
+                        )
+
+                        Text(
+                            text = stringResource(R.string.score_out_of, suitability.score),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
 
@@ -272,13 +292,31 @@ private fun ForecastSummary(
 
                 Spacer(modifier = Modifier.height(12.dp))
 
-                Text(
-                    text = "$goodDaysCount of 7 days rated Good or better for ${stringResource(selectedActivity.labelResId)}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                if (hasNoFavorableDays) {
+                    Text(
+                        text = stringResource(R.string.no_favorable_days, activityName.lowercase()),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                } else {
+                    Text(
+                        text = stringResource(R.string.good_days_summary, goodDaysCount),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
             }
         }
+    }
+}
+
+@Composable
+private fun getSuitabilityColor(rating: SuitabilityRating): Color {
+    return when (rating) {
+        SuitabilityRating.EXCELLENT -> Color(0xFF4CAF50)
+        SuitabilityRating.GOOD -> Color(0xFF8BC34A)
+        SuitabilityRating.FAIR -> Color(0xFFFFC107)
+        SuitabilityRating.POOR -> Color(0xFFFF5722)
     }
 }
 
