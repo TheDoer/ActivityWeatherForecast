@@ -11,6 +11,11 @@
     <!-- Forecast Screen -->
     <string name="next_7_days">Next 7 Days</string>
     <string name="best_day">Best day:</string>
+    <string name="best_available_day">Best available day</string>
+    <string name="conditions_label">%1$s conditions</string>
+    <string name="score_out_of">%1$d out of 100</string>
+    <string name="no_favorable_days">No days have favourable %1$s conditions this week.</string>
+    <string name="good_days_summary">%1$d of 7 days rated Good or better</string>
 
     <!-- Activities -->
     <string name="activity_skiing">Skiing</string>
