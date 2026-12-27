@@ -34,6 +34,35 @@
     <string name="rating_fair">Fair</string>
     <string name="rating_poor">Poor</string>
 
+    <!-- Day Card Reasons - Skiing -->
+    <string name="reason_skiing_excellent">Fresh snow and cold temps, ideal skiing</string>
+    <string name="reason_skiing_good_snow">Some snow expected, good conditions</string>
+    <string name="reason_skiing_cold_calm">Cold and calm, decent for slopes</string>
+    <string name="reason_skiing_too_warm">Too warm for good snow</string>
+    <string name="reason_skiing_too_windy">High winds may affect lifts</string>
+    <string name="reason_skiing_no_snow">No fresh snow expected</string>
+
+    <!-- Day Card Reasons - Surfing -->
+    <string name="reason_surfing_ideal">Good wind and warm temps</string>
+    <string name="reason_surfing_good_wind">Moderate wind, decent conditions</string>
+    <string name="reason_surfing_rain">Rain likely, less pleasant</string>
+    <string name="reason_surfing_cold">Cold water temperatures</string>
+    <string name="reason_surfing_wind_conditions">Variable wind conditions</string>
+
+    <!-- Day Card Reasons - Outdoor Sightseeing -->
+    <string name="reason_outdoor_ideal">Pleasant temps, low rain chance</string>
+    <string name="reason_outdoor_rain_likely">Rain likely, bring an umbrella</string>
+    <string name="reason_outdoor_windy">Strong winds expected</string>
+    <string name="reason_outdoor_hot">Hot weather, stay hydrated</string>
+    <string name="reason_outdoor_cold">Cold, dress warmly</string>
+    <string name="reason_outdoor_mixed">Mixed conditions</string>
+
+    <!-- Day Card Reasons - Indoor Sightseeing -->
+    <string name="reason_indoor_rain">Great day to explore indoors</string>
+    <string name="reason_indoor_cloudy">Overcast skies, good for museums</string>
+    <string name="reason_indoor_nice_outside">Nice outside, but indoor works too</string>
+    <string name="reason_indoor_default">Indoor activities always an option</string>
+
     <!-- Legacy Suitability Labels (kept for compatibility) -->
     <string name="suitability_excellent">Excellent</string>
     <string name="suitability_good">Good</string>
