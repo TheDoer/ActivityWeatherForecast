@@ -78,6 +78,7 @@
     <string name="temperature">Temperature</string>
     <string name="wind">Wind</string>
     <string name="rain">Rain</string>
+    <string name="cloud">Cloud</string>
     <string name="uv_index">UV Index</string>
 
     <!-- Errors -->
@@ -92,4 +93,5 @@
     <string name="cd_favorite">Add to favorites</string>
     <string name="cd_remove_favorite">Remove from favorites</string>
     <string name="cd_suitability_score">Suitability score: %1$s out of 100, rated %2$s</string>
+    <string name="cd_view_details">View details</string>
 </resources>

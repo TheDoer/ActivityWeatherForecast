@@ -1,6 +1,7 @@
 package com.adonis.activityweatherforecast.presentation.forecast
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -12,12 +13,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Air
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Thermostat
@@ -27,10 +31,12 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -38,6 +44,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -170,6 +177,7 @@ private fun ForecastContent(
                     DaysList(
                         days = uiState.sortedByActivity,
                         selectedActivity = uiState.selectedActivity,
+                        onDayClick = { /* Will be wired in next PR */ },
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -354,12 +362,13 @@ private fun getSuitabilityColor(rating: SuitabilityRating): Color {
 private fun DaysList(
     days: List<DailyWeather>,
     selectedActivity: ActivityType,
+    onDayClick: (DailyWeather) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
         items(
             items = days,
@@ -367,41 +376,63 @@ private fun DaysList(
         ) { day ->
             DayCard(
                 day = day,
-                selectedActivity = selectedActivity
+                selectedActivity = selectedActivity,
+                onClick = { onDayClick(day) }
             )
         }
     }
 }
 
+/**
+ * Polished DayCard following Airbnb-inspired design:
+ * - White surface with subtle layered elevation
+ * - 16dp rounded corners
+ * - Clickable with ripple and chevron affordance
+ * - Clean visual hierarchy with score badge as focal point
+ */
 @Composable
 fun DayCard(
     day: DailyWeather,
     selectedActivity: ActivityType,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val suitability = day.getSuitability(selectedActivity)
     val reasonText = getReasonText(day, selectedActivity)
 
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
-        )
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .shadow(
+                elevation = 2.dp,
+                shape = RoundedCornerShape(16.dp),
+                ambientColor = Color.Black.copy(alpha = 0.04f),
+                spotColor = Color.Black.copy(alpha = 0.08f)
+            )
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick),
+        shape = RoundedCornerShape(16.dp),
+        color = MaterialTheme.colorScheme.surface,
+        tonalElevation = 0.dp
     ) {
         Column(
-            modifier = Modifier.padding(16.dp)
+            modifier = Modifier.padding(20.dp)
         ) {
+            // Header: Day name, date, score badge, and chevron
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
+                // Left: Day and date
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = day.date.formatDayName(),
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
+                    Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = day.date.formatShortDate(),
                         style = MaterialTheme.typography.bodySmall,
@@ -409,36 +440,56 @@ fun DayCard(
                     )
                 }
 
+                // Right: Rating label + Badge + Chevron
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text(
-                            text = stringResource(suitability.rating.labelResId),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = getSuitabilityColor(suitability.rating),
-                            fontWeight = FontWeight.Medium
-                        )
-                    }
+                    // Rating text
+                    Text(
+                        text = stringResource(suitability.rating.labelResId),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Medium,
+                        color = getSuitabilityColor(suitability.rating)
+                    )
+
+                    // Score badge
                     SuitabilityBadge(
                         suitability = suitability,
                         size = SuitabilityBadgeSize.Medium
                     )
+
+                    // Chevron
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                        contentDescription = stringResource(R.string.cd_view_details),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                        modifier = Modifier.size(24.dp)
+                    )
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
+            // Reason line
             Text(
                 text = reasonText,
-                style = MaterialTheme.typography.bodySmall,
+                style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(16.dp))
 
-            WeatherDetails(
+            // Divider
+            HorizontalDivider(
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                thickness = 1.dp
+            )
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            // Weather details row
+            WeatherDetailsRow(
                 day = day,
                 modifier = Modifier.fillMaxWidth()
             )
@@ -543,13 +594,13 @@ fun SuitabilityBadge(
 }
 
 @Composable
-private fun WeatherDetails(
+private fun WeatherDetailsRow(
     day: DailyWeather,
     modifier: Modifier = Modifier,
 ) {
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.SpaceBetween
+        horizontalArrangement = Arrangement.SpaceEvenly
     ) {
         WeatherDetailItem(
             icon = Icons.Default.Thermostat,
@@ -572,7 +623,7 @@ private fun WeatherDetails(
         WeatherDetailItem(
             icon = Icons.Default.Cloud,
             value = "${day.cloudCoverAvg}%",
-            label = "Cloud"
+            label = stringResource(R.string.cloud)
         )
     }
 }
@@ -703,10 +754,13 @@ private fun ForecastScreenPreview(
 @Composable
 private fun DayCardPreview() {
     ActivityWeatherForecastTheme {
-        DayCard(
-            day = previewDailyWeather.first(),
-            selectedActivity = ActivityType.OUTDOOR_SIGHTSEEING
-        )
+        Box(modifier = Modifier.padding(16.dp)) {
+            DayCard(
+                day = previewDailyWeather.first(),
+                selectedActivity = ActivityType.OUTDOOR_SIGHTSEEING,
+                onClick = {}
+            )
+        }
     }
 }
 
