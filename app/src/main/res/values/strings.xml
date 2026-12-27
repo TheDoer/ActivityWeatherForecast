@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Activity Weather Forecast</string>
+
+    <!-- Search Screen -->
+    <string name="search_placeholder">Search for a city or town…</string>
+    <string name="search_results">Search Results</string>
+    <string name="favorites">Favorites</string>
+    <string name="no_results">No cities found</string>
+
+    <!-- Forecast Screen -->
+    <string name="next_7_days">Next 7 Days</string>
+    <string name="best_day">Best day:</string>
+
+    <!-- Activities -->
+    <string name="activity_skiing">Skiing</string>
+    <string name="activity_surfing">Surfing</string>
+    <string name="activity_outdoor_sightseeing">Outdoor Sightseeing</string>
+    <string name="activity_indoor_sightseeing">Indoor Sightseeing</string>
+
+    <!-- Suitability Labels -->
+    <string name="suitability_excellent">Excellent</string>
+    <string name="suitability_good">Good</string>
+    <string name="suitability_fair">Fair</string>
+    <string name="suitability_poor">Poor</string>
+
+    <!-- Activity Detail -->
+    <string name="top_3_days">Top 3 Days</string>
+    <string name="seven_day_overview">7-Day Overview</string>
+    <string name="key_factors">Key Factors</string>
+
+    <!-- Weather -->
+    <string name="temperature">Temperature</string>
+    <string name="wind">Wind</string>
+    <string name="rain">Rain</string>
+    <string name="uv_index">UV Index</string>
+
+    <!-- Errors -->
+    <string name="error_generic">Something went wrong</string>
+    <string name="error_network">No internet connection</string>
+    <string name="error_no_data">No data available</string>
+    <string name="button_retry">Retry</string>
+
+    <!-- Accessibility -->
+    <string name="cd_back">Navigate back</string>
+    <string name="cd_search">Search for city</string>
+    <string name="cd_favorite">Add to favorites</string>
+    <string name="cd_remove_favorite">Remove from favorites</string>
+    <string name="cd_suitability_score">Suitability score: %1$s out of 100, rated %2$s</string>
+</resources>
