@@ -9,7 +9,7 @@
     <string name="no_results">No cities found</string>
 
     <!-- Forecast Screen -->
-    <string name="next_7_days">Next 7 Days</string>
+    <string name="all_days_best_first">All days, best first</string>
     <string name="best_day">Best day:</string>
     <string name="best_available_day">Best available day</string>
     <string name="conditions_label">%1$s conditions</string>

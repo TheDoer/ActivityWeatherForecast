@@ -164,7 +164,7 @@ private fun ForecastContent(
                     Spacer(modifier = Modifier.height(16.dp))
 
                     Text(
-                        text = stringResource(R.string.next_7_days),
+                        text = stringResource(R.string.all_days_best_first),
                         style = MaterialTheme.typography.titleMedium,
                         modifier = Modifier.padding(horizontal = 16.dp)
                     )
