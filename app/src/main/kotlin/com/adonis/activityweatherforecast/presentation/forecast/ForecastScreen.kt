@@ -12,12 +12,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Air
@@ -26,13 +24,11 @@ import androidx.compose.material.icons.filled.Thermostat
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -43,7 +39,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -359,6 +354,7 @@ fun DayCard(
     modifier: Modifier = Modifier,
 ) {
     val suitability = day.getSuitability(selectedActivity)
+    val reasonText = getReasonText(day, selectedActivity)
 
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -387,18 +383,31 @@ fun DayCard(
                     )
                 }
 
-                SuitabilityBadge(
-                    suitability = suitability,
-                    size = SuitabilityBadgeSize.Medium
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Column(horizontalAlignment = Alignment.End) {
+                        Text(
+                            text = stringResource(suitability.rating.labelResId),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = getSuitabilityColor(suitability.rating),
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                    SuitabilityBadge(
+                        suitability = suitability,
+                        size = SuitabilityBadgeSize.Medium
+                    )
+                }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
-            SuitabilityProgressBar(
-                score = suitability.score,
-                rating = suitability.rating,
-                modifier = Modifier.fillMaxWidth()
+            Text(
+                text = reasonText,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -407,6 +416,51 @@ fun DayCard(
                 day = day,
                 modifier = Modifier.fillMaxWidth()
             )
+        }
+    }
+}
+
+@Composable
+private fun getReasonText(day: DailyWeather, activityType: ActivityType): String {
+    val tempAvg = (day.temperatureMax + day.temperatureMin) / 2
+
+    return when (activityType) {
+        ActivityType.SKIING -> {
+            when {
+                day.snowfallSum > 10 && day.temperatureMax < 5 -> stringResource(R.string.reason_skiing_excellent)
+                day.snowfallSum > 0 && day.temperatureMax < 10 -> stringResource(R.string.reason_skiing_good_snow)
+                day.temperatureMax < 5 && day.windSpeedMax < 20 -> stringResource(R.string.reason_skiing_cold_calm)
+                day.temperatureMax >= 10 -> stringResource(R.string.reason_skiing_too_warm)
+                day.windSpeedMax >= 30 -> stringResource(R.string.reason_skiing_too_windy)
+                else -> stringResource(R.string.reason_skiing_no_snow)
+            }
+        }
+        ActivityType.SURFING -> {
+            when {
+                day.windSpeedMax in 15.0..25.0 && day.temperatureMax >= 20 -> stringResource(R.string.reason_surfing_ideal)
+                day.windSpeedMax in 10.0..35.0 && day.precipitationProbability < 30 -> stringResource(R.string.reason_surfing_good_wind)
+                day.precipitationProbability >= 50 -> stringResource(R.string.reason_surfing_rain)
+                day.temperatureMax < 15 -> stringResource(R.string.reason_surfing_cold)
+                else -> stringResource(R.string.reason_surfing_wind_conditions)
+            }
+        }
+        ActivityType.OUTDOOR_SIGHTSEEING -> {
+            when {
+                tempAvg in 18.0..26.0 && day.precipitationProbability < 20 -> stringResource(R.string.reason_outdoor_ideal)
+                day.precipitationProbability >= 50 -> stringResource(R.string.reason_outdoor_rain_likely)
+                day.windSpeedMax >= 30 -> stringResource(R.string.reason_outdoor_windy)
+                tempAvg > 30 -> stringResource(R.string.reason_outdoor_hot)
+                tempAvg < 10 -> stringResource(R.string.reason_outdoor_cold)
+                else -> stringResource(R.string.reason_outdoor_mixed)
+            }
+        }
+        ActivityType.INDOOR_SIGHTSEEING -> {
+            when {
+                day.precipitationProbability >= 60 -> stringResource(R.string.reason_indoor_rain)
+                day.cloudCoverAvg >= 70 -> stringResource(R.string.reason_indoor_cloudy)
+                day.precipitationProbability < 20 && day.cloudCoverAvg < 40 -> stringResource(R.string.reason_indoor_nice_outside)
+                else -> stringResource(R.string.reason_indoor_default)
+            }
         }
     }
 }
@@ -458,51 +512,6 @@ fun SuitabilityBadge(
             fontWeight = FontWeight.Bold,
             color = Color.White,
             textAlign = TextAlign.Center
-        )
-    }
-}
-
-@Composable
-private fun SuitabilityProgressBar(
-    score: Int,
-    rating: SuitabilityRating,
-    modifier: Modifier = Modifier,
-) {
-    val progressColor = when (rating) {
-        SuitabilityRating.EXCELLENT -> Color(0xFF4CAF50)
-        SuitabilityRating.GOOD -> Color(0xFF8BC34A)
-        SuitabilityRating.FAIR -> Color(0xFFFFC107)
-        SuitabilityRating.POOR -> Color(0xFFFF5722)
-    }
-
-    Column(modifier = modifier) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            Text(
-                text = stringResource(rating.labelResId),
-                style = MaterialTheme.typography.labelMedium,
-                color = progressColor
-            )
-            Text(
-                text = "$score/100",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
-
-        Spacer(modifier = Modifier.height(4.dp))
-
-        LinearProgressIndicator(
-            progress = { score / 100f },
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(8.dp)
-                .clip(RoundedCornerShape(4.dp)),
-            color = progressColor,
-            trackColor = MaterialTheme.colorScheme.surfaceVariant,
-            strokeCap = StrokeCap.Round
         )
     }
 }
