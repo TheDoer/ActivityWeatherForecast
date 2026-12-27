@@ -305,6 +305,15 @@ private fun ForecastSummary(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
+
+                if (selectedActivity == ActivityType.SURFING) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = stringResource(R.string.activity_surfing_disclaimer),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                    )
+                }
             }
         }
     }
