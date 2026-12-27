@@ -1,0 +1,123 @@
+package com.adonis.activityweatherforecast.domain.usecase
+
+import com.adonis.activityweatherforecast.domain.model.City
+import com.adonis.activityweatherforecast.domain.model.Result
+import com.adonis.activityweatherforecast.domain.repository.CityRepository
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.mockk
+import kotlinx.coroutines.test.runTest
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
+import org.junit.jupiter.api.Test
+
+class SearchCitiesUseCaseTest {
+
+    private lateinit var cityRepository: CityRepository
+    private lateinit var useCase: SearchCitiesUseCase
+
+    @BeforeEach
+    fun setup() {
+        cityRepository = mockk()
+        useCase = SearchCitiesUseCase(cityRepository)
+    }
+
+    @Test
+    fun `invoke with valid query calls repository`() = runTest {
+        val cities = listOf(
+            City(
+                id = 2643743,
+                name = "London",
+                country = "United Kingdom",
+                admin1 = "England",
+                latitude = 51.5074,
+                longitude = -0.1278
+            )
+        )
+        coEvery { cityRepository.searchCities("London") } returns Result.Success(cities)
+
+        val result = useCase("London")
+
+        assertTrue(result is Result.Success)
+        assertEquals(cities, (result as Result.Success).data)
+        coVerify(exactly = 1) { cityRepository.searchCities("London") }
+    }
+
+    @Test
+    fun `invoke with query less than 2 characters returns empty list`() = runTest {
+        val result = useCase("L")
+
+        assertTrue(result is Result.Success)
+        assertTrue((result as Result.Success).data.isEmpty())
+        coVerify(exactly = 0) { cityRepository.searchCities(any()) }
+    }
+
+    @Test
+    fun `invoke with empty query returns empty list`() = runTest {
+        val result = useCase("")
+
+        assertTrue(result is Result.Success)
+        assertTrue((result as Result.Success).data.isEmpty())
+        coVerify(exactly = 0) { cityRepository.searchCities(any()) }
+    }
+
+    @Test
+    fun `invoke with whitespace only returns empty list`() = runTest {
+        val result = useCase("   ")
+
+        assertTrue(result is Result.Success)
+        assertTrue((result as Result.Success).data.isEmpty())
+        coVerify(exactly = 0) { cityRepository.searchCities(any()) }
+    }
+
+    @Test
+    fun `invoke trims whitespace from query`() = runTest {
+        val cities = listOf(
+            City(
+                id = 2988507,
+                name = "Paris",
+                country = "France",
+                admin1 = "Île-de-France",
+                latitude = 48.8566,
+                longitude = 2.3522
+            )
+        )
+        coEvery { cityRepository.searchCities("Paris") } returns Result.Success(cities)
+
+        val result = useCase("  Paris  ")
+
+        assertTrue(result is Result.Success)
+        coVerify(exactly = 1) { cityRepository.searchCities("Paris") }
+    }
+
+    @Test
+    fun `invoke with exactly 2 characters calls repository`() = runTest {
+        val cities = listOf(
+            City(
+                id = 5368361,
+                name = "LA",
+                country = "USA",
+                admin1 = "California",
+                latitude = 34.0522,
+                longitude = -118.2437
+            )
+        )
+        coEvery { cityRepository.searchCities("LA") } returns Result.Success(cities)
+
+        val result = useCase("LA")
+
+        assertTrue(result is Result.Success)
+        coVerify(exactly = 1) { cityRepository.searchCities("LA") }
+    }
+
+    @Test
+    fun `invoke propagates repository error`() = runTest {
+        coEvery { cityRepository.searchCities("Berlin") } returns Result.Error("Network error")
+
+        val result = useCase("Berlin")
+
+        assertTrue(result is Result.Error)
+        assertEquals("Network error", (result as Result.Error).message)
+    }
+}
