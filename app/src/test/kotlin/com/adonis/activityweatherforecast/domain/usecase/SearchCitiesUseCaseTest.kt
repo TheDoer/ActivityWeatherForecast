@@ -120,4 +120,88 @@ class SearchCitiesUseCaseTest {
         assertTrue(result is Result.Error)
         assertEquals("Network error", (result as Result.Error).message)
     }
+
+    @Test
+    fun `invoke deduplicates cities with same name and coordinates`() = runTest {
+        val duplicateCities = listOf(
+            City(
+                id = 1,
+                name = "Chitungwi",
+                country = "Zimbabwe",
+                admin1 = "Manicaland",
+                latitude = -18.5500,
+                longitude = 32.6500
+            ),
+            City(
+                id = 2,
+                name = "Chitungwi",
+                country = "Zimbabwe",
+                admin1 = "Manicaland",
+                latitude = -18.5500,
+                longitude = 32.6500
+            )
+        )
+        coEvery { cityRepository.searchCities("Chitungwi") } returns Result.Success(duplicateCities)
+
+        val result = useCase("Chitungwi")
+
+        assertTrue(result is Result.Success)
+        assertEquals(1, (result as Result.Success).data.size)
+    }
+
+    @Test
+    fun `invoke keeps cities with same name but different coordinates`() = runTest {
+        val differentCities = listOf(
+            City(
+                id = 1,
+                name = "London",
+                country = "United Kingdom",
+                admin1 = "England",
+                latitude = 51.5074,
+                longitude = -0.1278
+            ),
+            City(
+                id = 2,
+                name = "London",
+                country = "Canada",
+                admin1 = "Ontario",
+                latitude = 42.9849,
+                longitude = -81.2453
+            )
+        )
+        coEvery { cityRepository.searchCities("London") } returns Result.Success(differentCities)
+
+        val result = useCase("London")
+
+        assertTrue(result is Result.Success)
+        assertEquals(2, (result as Result.Success).data.size)
+    }
+
+    @Test
+    fun `invoke deduplicates cities with slightly different coordinates within threshold`() = runTest {
+        val slightlyDifferentCities = listOf(
+            City(
+                id = 1,
+                name = "TestCity",
+                country = "Country",
+                admin1 = "Region",
+                latitude = 51.5074,
+                longitude = -0.1278
+            ),
+            City(
+                id = 2,
+                name = "TestCity",
+                country = "Country",
+                admin1 = "Region",
+                latitude = 51.5076,
+                longitude = -0.1279
+            )
+        )
+        coEvery { cityRepository.searchCities("TestCity") } returns Result.Success(slightlyDifferentCities)
+
+        val result = useCase("TestCity")
+
+        assertTrue(result is Result.Success)
+        assertEquals(1, (result as Result.Success).data.size)
+    }
 }
