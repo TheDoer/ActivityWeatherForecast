@@ -146,6 +146,7 @@ private fun ForecastContent(
                     ActivitySelector(
                         selectedActivity = uiState.selectedActivity,
                         onActivitySelected = onActivitySelected,
+                        getBestScore = { uiState.getBestScoreFor(it) },
                         modifier = Modifier.padding(vertical = 8.dp)
                     )
 
@@ -181,6 +182,7 @@ private fun ForecastContent(
 fun ActivitySelector(
     selectedActivity: ActivityType,
     onActivitySelected: (ActivityType) -> Unit,
+    getBestScore: (ActivityType) -> Int,
     modifier: Modifier = Modifier,
 ) {
     LazyRow(
@@ -192,6 +194,7 @@ fun ActivitySelector(
             ActivityChip(
                 activity = activity,
                 isSelected = activity == selectedActivity,
+                bestScore = getBestScore(activity),
                 onClick = { onActivitySelected(activity) }
             )
         }
@@ -202,17 +205,40 @@ fun ActivitySelector(
 private fun ActivityChip(
     activity: ActivityType,
     isSelected: Boolean,
+    bestScore: Int,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val scoreColor = when {
+        bestScore >= 80 -> Color(0xFF4CAF50)
+        bestScore >= 60 -> Color(0xFF8BC34A)
+        bestScore >= 40 -> Color(0xFFFFC107)
+        else -> Color(0xFFFF5722)
+    }
+
     FilterChip(
         selected = isSelected,
         onClick = onClick,
         label = {
-            Text(
-                text = stringResource(activity.labelResId),
-                style = MaterialTheme.typography.labelLarge
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Text(
+                    text = stringResource(activity.labelResId),
+                    style = MaterialTheme.typography.labelLarge
+                )
+                Text(
+                    text = bestScore.toString(),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = if (isSelected) {
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    } else {
+                        scoreColor
+                    }
+                )
+            }
         },
         modifier = modifier,
         colors = FilterChipDefaults.filterChipColors(
@@ -690,7 +716,15 @@ private fun ActivitySelectorPreview() {
     ActivityWeatherForecastTheme {
         ActivitySelector(
             selectedActivity = ActivityType.SURFING,
-            onActivitySelected = {}
+            onActivitySelected = {},
+            getBestScore = { activity ->
+                when (activity) {
+                    ActivityType.SKIING -> 30
+                    ActivityType.SURFING -> 75
+                    ActivityType.OUTDOOR_SIGHTSEEING -> 90
+                    ActivityType.INDOOR_SIGHTSEEING -> 65
+                }
+            }
         )
     }
 }

@@ -23,6 +23,13 @@ data class ForecastUiState(
     val showContent: Boolean
         get() = city != null && dailyWeather.isNotEmpty() && !isLoading
 
+    /**
+     * Returns the best score for a specific activity type across all days.
+     */
+    fun getBestScoreFor(activityType: ActivityType): Int {
+        return dailyWeather.maxOfOrNull { it.getSuitability(activityType).score } ?: 0
+    }
+
     companion object {
         val Initial = ForecastUiState()
     }
