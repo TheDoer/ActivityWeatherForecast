@@ -29,7 +29,7 @@ cd ActivityWeatherForecast
 
 **Requirements:**
 - Android Studio Hedgehog or later
-- JDK 17
+- JDK 17 or later (21 recommended)
 - Android device or emulator running API 26+
 
 ## Architecture
