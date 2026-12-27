@@ -22,6 +22,7 @@
     <string name="activity_skiing_description">Best with cold temps, snow, and low wind</string>
     <string name="activity_surfing">Surfing</string>
     <string name="activity_surfing_description">Best with moderate wind and warm temps</string>
+    <string name="activity_surfing_disclaimer">Based on weather only. Wave data not available.</string>
     <string name="activity_outdoor_sightseeing">Outdoor Sightseeing</string>
     <string name="activity_outdoor_sightseeing_description">Best with pleasant weather overall</string>
     <string name="activity_indoor_sightseeing">Indoor Sightseeing</string>
