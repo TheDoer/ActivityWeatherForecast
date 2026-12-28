@@ -21,6 +21,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.adonis.activityweatherforecast.presentation.ui.theme.ActivityWeatherForecastTheme
+import com.adonis.activityweatherforecast.presentation.ui.theme.Dimensions
 
 @Composable
 fun EmptyStateView(
@@ -33,16 +34,16 @@ fun EmptyStateView(
         verticalArrangement = Arrangement.Center,
         modifier = modifier
             .fillMaxSize()
-            .padding(24.dp)
+            .padding(Dimensions.XLarge)
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            modifier = Modifier.size(64.dp),
+            modifier = Modifier.size(Dimensions.IconXXLarge),
             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(Dimensions.Default))
 
         Text(
             text = message,

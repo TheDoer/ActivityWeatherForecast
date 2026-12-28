@@ -17,6 +17,10 @@ object Dimensions {
     val Large = 20.dp
     val XLarge = 24.dp
     val XXLarge = 32.dp
+    val XXXLarge = 36.dp
+    val Huge = 40.dp
+    val XHuge = 44.dp
+    val XXHuge = 56.dp
 
     // Component sizes
     val IconSmall = 20.dp
@@ -31,19 +35,24 @@ object Dimensions {
     // Card
     val CardCornerRadius = 16.dp
     val CardCornerRadiusLarge = 20.dp
+    val CardCornerRadiusXLarge = 24.dp
     val CardElevation = 2.dp
     val CardElevationMedium = 4.dp
+    val CardElevationLarge = 8.dp
     val CardPadding = 16.dp
+    val CardPaddingSmall = 12.dp
     val CardPaddingLarge = 20.dp
     val CardPaddingXLarge = 24.dp
 
     // Suitability Badge
+    val BadgeSizeSmall = 36.dp
     val BadgeSizeMedium = 48.dp
     val BadgeSizeLarge = 56.dp
 
     // Progress bar
     val ProgressBarHeight = 8.dp
     val ProgressBarCornerRadius = 4.dp
+    val ProgressRingStroke = 16.dp
 
     // Border / Stroke
     val BorderWidth = 1.dp
@@ -55,6 +64,13 @@ object Dimensions {
 
     // Fade edge (scroll indicator)
     val FadeEdgeWidth = 32.dp
+
+    // Showcase card
+    val ShowcaseCardWidth = 160.dp
+    val ShowcaseCardHeight = 200.dp
+
+    // Score ring
+    val ScoreRingSize = 180.dp
 }
 
 /**
@@ -69,5 +85,6 @@ object FontSize {
     val XLarge = 20.sp
     val XXLarge = 24.sp
     val Title = 28.sp
-    val Headline = 32.dp
+    val Headline = 32.sp
+    val Display = 56.sp
 }
