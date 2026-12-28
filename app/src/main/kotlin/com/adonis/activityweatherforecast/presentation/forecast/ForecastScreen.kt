@@ -79,6 +79,7 @@ fun ForecastScreen(
     onActivitySelected: (ActivityType) -> Unit,
     onBackClick: () -> Unit,
     onRetry: () -> Unit,
+    onDayClick: (DailyWeather) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -122,6 +123,7 @@ fun ForecastScreen(
             uiState = uiState,
             onActivitySelected = onActivitySelected,
             onRetry = onRetry,
+            onDayClick = onDayClick,
             modifier = Modifier.padding(paddingValues)
         )
     }
@@ -132,6 +134,7 @@ private fun ForecastContent(
     uiState: ForecastUiState,
     onActivitySelected: (ActivityType) -> Unit,
     onRetry: () -> Unit,
+    onDayClick: (DailyWeather) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Box(modifier = modifier.fillMaxSize()) {
@@ -177,7 +180,7 @@ private fun ForecastContent(
                     DaysList(
                         days = uiState.sortedByActivity,
                         selectedActivity = uiState.selectedActivity,
-                        onDayClick = { /* Will be wired in next PR */ },
+                        onDayClick = onDayClick,
                         modifier = Modifier.weight(1f)
                     )
                 }
@@ -745,7 +748,8 @@ private fun ForecastScreenPreview(
             uiState = uiState,
             onActivitySelected = {},
             onBackClick = {},
-            onRetry = {}
+            onRetry = {},
+            onDayClick = {}
         )
     }
 }

@@ -7,9 +7,14 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
+import com.adonis.activityweatherforecast.domain.model.ActivitySuitability
+import com.adonis.activityweatherforecast.domain.model.ActivityType
 import com.adonis.activityweatherforecast.domain.model.City
+import com.adonis.activityweatherforecast.domain.model.DailyWeather
+import com.adonis.activityweatherforecast.presentation.daydetail.DayDetailScreen
 import com.adonis.activityweatherforecast.presentation.forecast.ForecastRoute
 import com.adonis.activityweatherforecast.presentation.search.SearchRoute
+import kotlinx.datetime.LocalDate
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -23,6 +28,25 @@ data class ForecastDestination(
     val admin1: String?,
     val latitude: Double,
     val longitude: Double,
+)
+
+@Serializable
+data class DayDetailDestination(
+    val cityName: String,
+    val date: String,
+    val temperatureMax: Double,
+    val temperatureMin: Double,
+    val precipitationProbability: Int,
+    val precipitationSum: Double,
+    val windSpeedMax: Double,
+    val uvIndexMax: Double,
+    val cloudCoverAvg: Int,
+    val snowfallSum: Double,
+    val weatherCode: Int,
+    val skiingScore: Int,
+    val surfingScore: Int,
+    val outdoorScore: Int,
+    val indoorScore: Int,
 )
 
 @Composable
@@ -65,6 +89,55 @@ fun AppNavHost(
 
             ForecastRoute(
                 city = city,
+                onBackClick = { navController.popBackStack() },
+                onDayClick = { day ->
+                    navController.navigate(
+                        DayDetailDestination(
+                            cityName = city.admin1?.let { "${city.name}, $it" } ?: "${city.name}, ${city.country}",
+                            date = day.date.toString(),
+                            temperatureMax = day.temperatureMax,
+                            temperatureMin = day.temperatureMin,
+                            precipitationProbability = day.precipitationProbability,
+                            precipitationSum = day.precipitationSum,
+                            windSpeedMax = day.windSpeedMax,
+                            uvIndexMax = day.uvIndexMax,
+                            cloudCoverAvg = day.cloudCoverAvg,
+                            snowfallSum = day.snowfallSum,
+                            weatherCode = day.weatherCode,
+                            skiingScore = day.getSuitability(ActivityType.SKIING).score,
+                            surfingScore = day.getSuitability(ActivityType.SURFING).score,
+                            outdoorScore = day.getSuitability(ActivityType.OUTDOOR_SIGHTSEEING).score,
+                            indoorScore = day.getSuitability(ActivityType.INDOOR_SIGHTSEEING).score
+                        )
+                    )
+                }
+            )
+        }
+
+        composable<DayDetailDestination> { backStackEntry ->
+            val destination = backStackEntry.toRoute<DayDetailDestination>()
+            val day = DailyWeather(
+                date = LocalDate.parse(destination.date),
+                temperatureMax = destination.temperatureMax,
+                temperatureMin = destination.temperatureMin,
+                precipitationProbability = destination.precipitationProbability,
+                precipitationSum = destination.precipitationSum,
+                windSpeedMax = destination.windSpeedMax,
+                uvIndexMax = destination.uvIndexMax,
+                cloudCoverAvg = destination.cloudCoverAvg,
+                snowfallSum = destination.snowfallSum,
+                weatherCode = destination.weatherCode,
+                suitabilityScores = mapOf(
+                    ActivityType.SKIING to ActivitySuitability(ActivityType.SKIING, destination.skiingScore),
+                    ActivityType.SURFING to ActivitySuitability(ActivityType.SURFING, destination.surfingScore),
+                    ActivityType.OUTDOOR_SIGHTSEEING to ActivitySuitability(ActivityType.OUTDOOR_SIGHTSEEING, destination.outdoorScore),
+                    ActivityType.INDOOR_SIGHTSEEING to ActivitySuitability(ActivityType.INDOOR_SIGHTSEEING, destination.indoorScore)
+                )
+            )
+
+            DayDetailScreen(
+                day = day,
+                cityName = destination.cityName,
                 onBackClick = { navController.popBackStack() }
             )
         }

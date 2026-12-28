@@ -12,30 +12,45 @@ object Dimensions {
     val XXSmall = 2.dp
     val XSmall = 4.dp
     val Small = 8.dp
-    val Medium = 16.dp
-    val Large = 24.dp
-    val XLarge = 32.dp
-    val XXLarge = 48.dp
+    val Medium = 12.dp
+    val Default = 16.dp
+    val Large = 20.dp
+    val XLarge = 24.dp
+    val XXLarge = 32.dp
 
     // Component sizes
-    val IconSmall = 16.dp
+    val IconSmall = 20.dp
     val IconMedium = 24.dp
     val IconLarge = 32.dp
     val IconXLarge = 48.dp
+    val IconXXLarge = 64.dp
 
     // Touch targets (accessibility minimum)
     val TouchTarget = 48.dp
 
     // Card
-    val CardCornerRadius = 12.dp
+    val CardCornerRadius = 16.dp
+    val CardCornerRadiusLarge = 20.dp
     val CardElevation = 2.dp
+    val CardElevationMedium = 4.dp
+    val CardPadding = 16.dp
+    val CardPaddingLarge = 20.dp
+    val CardPaddingXLarge = 24.dp
+
+    // Suitability Badge
+    val BadgeSizeMedium = 48.dp
+    val BadgeSizeLarge = 56.dp
 
     // Progress bar
     val ProgressBarHeight = 8.dp
     val ProgressBarCornerRadius = 4.dp
 
-    // Border
+    // Border / Stroke
     val BorderWidth = 1.dp
+    val StrokeWidth = 2.dp
+
+    // Chip
+    val ChipSpacing = 6.dp
 }
 
 /**

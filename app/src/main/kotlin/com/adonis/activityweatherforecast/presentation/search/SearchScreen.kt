@@ -37,17 +37,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
-import androidx.compose.ui.unit.dp
+import com.adonis.activityweatherforecast.R
 import com.adonis.activityweatherforecast.domain.model.City
 import com.adonis.activityweatherforecast.presentation.components.EmptyStateView
 import com.adonis.activityweatherforecast.presentation.components.ErrorView
 import com.adonis.activityweatherforecast.presentation.ui.theme.ActivityWeatherForecastTheme
+import com.adonis.activityweatherforecast.presentation.ui.theme.Dimensions
 
 @Composable
 fun SearchScreen(
@@ -70,7 +74,7 @@ fun SearchScreen(
                 query = uiState.query,
                 onQueryChanged = onQueryChanged,
                 isLoading = uiState.isLoading,
-                modifier = Modifier.padding(16.dp)
+                modifier = Modifier.padding(Dimensions.Default)
             )
 
             SearchContent(
@@ -94,45 +98,45 @@ private fun SearchHeader(
 
     Column(modifier = modifier.fillMaxWidth()) {
         Text(
-            text = "Activity Weather",
+            text = stringResource(R.string.search_title),
             style = MaterialTheme.typography.headlineMedium,
             color = MaterialTheme.colorScheme.onSurface
         )
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(Dimensions.XSmall))
 
         Text(
-            text = "Find the best days for your activities",
+            text = stringResource(R.string.search_subtitle),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(Dimensions.Default))
 
         OutlinedTextField(
             value = query,
             onValueChange = onQueryChanged,
             modifier = Modifier.fillMaxWidth(),
             placeholder = {
-                Text("Search for a city...")
+                Text(stringResource(R.string.search_placeholder))
             },
             leadingIcon = {
                 Icon(
                     imageVector = Icons.Default.Search,
-                    contentDescription = "Search"
+                    contentDescription = stringResource(R.string.cd_search)
                 )
             },
             trailingIcon = {
                 if (isLoading) {
                     CircularProgressIndicator(
-                        modifier = Modifier.size(24.dp),
-                        strokeWidth = 2.dp
+                        modifier = Modifier.size(Dimensions.IconMedium),
+                        strokeWidth = Dimensions.StrokeWidth
                     )
                 } else if (query.isNotEmpty()) {
                     IconButton(onClick = { onQueryChanged("") }) {
                         Icon(
                             imageVector = Icons.Default.Clear,
-                            contentDescription = "Clear search"
+                            contentDescription = stringResource(R.string.cd_clear_search)
                         )
                     }
                 }
@@ -157,14 +161,14 @@ private fun SearchContent(
         when {
             uiState.errorMessage != null -> {
                 ErrorView(
-                    title = "Search failed",
+                    title = stringResource(R.string.search_failed),
                     message = uiState.errorMessage,
                     onRetry = onRetry
                 )
             }
             uiState.showEmptyState -> {
                 EmptyStateView(
-                    message = "No cities found for \"${uiState.query}\""
+                    message = stringResource(R.string.no_results_for, uiState.query)
                 )
             }
             uiState.showResults -> {
@@ -188,8 +192,8 @@ private fun CityList(
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp)
+        contentPadding = PaddingValues(horizontal = Dimensions.Default, vertical = Dimensions.Small),
+        verticalArrangement = Arrangement.spacedBy(Dimensions.Small)
     ) {
         items(
             items = cities,
@@ -228,20 +232,20 @@ private fun CityItem(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
+                .padding(Dimensions.Default),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
                 imageVector = Icons.Default.LocationOn,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(24.dp)
+                modifier = Modifier.size(Dimensions.IconMedium)
             )
 
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(start = 12.dp)
+                    .padding(start = Dimensions.Medium)
             ) {
                 Text(
                     text = city.name,
@@ -263,7 +267,7 @@ private fun CityItem(
                 imageVector = Icons.Default.ChevronRight,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(Dimensions.IconSmall)
             )
         }
     }
@@ -278,19 +282,19 @@ private fun SearchPrompt(
         verticalArrangement = Arrangement.Center,
         modifier = modifier
             .fillMaxSize()
-            .padding(24.dp)
+            .padding(Dimensions.XLarge)
     ) {
         Icon(
             imageVector = Icons.Default.Search,
             contentDescription = null,
-            modifier = Modifier.size(64.dp),
+            modifier = Modifier.size(Dimensions.IconXXLarge),
             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(Dimensions.Default))
 
         Text(
-            text = "Search for a city to see weather forecasts",
+            text = stringResource(R.string.search_prompt),
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
