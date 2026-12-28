@@ -81,9 +81,49 @@
     <string name="low_temp">Low %1$d°</string>
     <string name="conditions_format">%1$s conditions</string>
     <string name="why_this_score">Why this score?</string>
+    <string name="what_affects_score">What affects the score</string>
     <string name="score_out_of_100">out of 100</string>
     <string name="high">High</string>
     <string name="low">Low</string>
+    <string name="compare_activities">Compare activities</string>
+    <string name="selected">Selected</string>
+    <string name="conditions_at_glance">Conditions at a glance</string>
+    <string name="feels_like">Feels like</string>
+    <string name="precipitation">Precipitation</string>
+    <string name="none_expected">None expected</string>
+    <string name="fresh_snow">Fresh snow expected</string>
+
+    <!-- Activity Taglines -->
+    <string name="tagline_skiing_excellent">Perfect powder day!</string>
+    <string name="tagline_skiing_good">Hit the slopes</string>
+    <string name="tagline_skiing_fair">Conditions are okay</string>
+    <string name="tagline_skiing_poor">Not ideal for skiing</string>
+    <string name="tagline_surfing_excellent">Catch some waves!</string>
+    <string name="tagline_surfing_good">Good surf conditions</string>
+    <string name="tagline_surfing_fair">Waves might be tricky</string>
+    <string name="tagline_surfing_poor">Flat day ahead</string>
+    <string name="tagline_outdoor_excellent">Beautiful day outside!</string>
+    <string name="tagline_outdoor_good">Great for exploring</string>
+    <string name="tagline_outdoor_fair">Pack a jacket</string>
+    <string name="tagline_outdoor_poor">Stay cozy inside</string>
+    <string name="tagline_indoor_excellent">Museum weather!</string>
+    <string name="tagline_indoor_good">Good for galleries</string>
+    <string name="tagline_indoor_fair">Consider heading out</string>
+    <string name="tagline_indoor_poor">Go enjoy the sun</string>
+
+    <!-- Wind Descriptions -->
+    <string name="wind_calm">Calm</string>
+    <string name="wind_light">Light breeze</string>
+    <string name="wind_moderate">Moderate</string>
+    <string name="wind_strong">Strong</string>
+    <string name="wind_very_strong">Very strong</string>
+
+    <!-- UV Descriptions -->
+    <string name="uv_low">Low</string>
+    <string name="uv_moderate">Moderate</string>
+    <string name="uv_high">High</string>
+    <string name="uv_very_high">Very high</string>
+    <string name="uv_extreme">Extreme</string>
 
     <!-- Activity Detail -->
     <string name="top_3_days">Top 3 Days</string>
