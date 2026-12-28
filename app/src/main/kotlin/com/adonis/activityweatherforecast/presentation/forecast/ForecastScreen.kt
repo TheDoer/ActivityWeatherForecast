@@ -80,6 +80,7 @@ import com.adonis.activityweatherforecast.presentation.components.ErrorView
 import com.adonis.activityweatherforecast.presentation.components.LoadingView
 import com.adonis.activityweatherforecast.presentation.ui.theme.ActivityWeatherForecastTheme
 import com.adonis.activityweatherforecast.presentation.ui.theme.Dimensions
+import com.adonis.activityweatherforecast.presentation.ui.theme.SuitabilityColors
 import com.adonis.activityweatherforecast.presentation.util.formatDayName
 import com.adonis.activityweatherforecast.presentation.util.formatPrecipitationChance
 import com.adonis.activityweatherforecast.presentation.util.formatRelativeTime
@@ -363,28 +364,6 @@ private fun ActivityChip(
             selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
         )
     )
-}
-
-private object SuitabilityColors {
-    val Excellent = Color(0xFF2E7D32)
-    val Good = Color(0xFF558B2F)
-    val Fair = Color(0xFFE65100)
-    val Poor = Color(0xFFD32F2F)
-    val BestDay = Color(0xFFFFB300)
-
-    fun forRating(rating: SuitabilityRating): Color = when (rating) {
-        SuitabilityRating.EXCELLENT -> Excellent
-        SuitabilityRating.GOOD -> Good
-        SuitabilityRating.FAIR -> Fair
-        SuitabilityRating.POOR -> Poor
-    }
-
-    fun forScore(score: Int): Color = when {
-        score >= 80 -> Excellent
-        score >= 60 -> Good
-        score >= 40 -> Fair
-        else -> Poor
-    }
 }
 
 @Composable
