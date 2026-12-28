@@ -94,7 +94,7 @@ class ForecastViewModelTest {
         val state = viewModel.uiState.value
         assertNull(state.city)
         assertTrue(state.dailyWeather.isEmpty())
-        assertEquals(ActivityType.OUTDOOR_SIGHTSEEING, state.selectedActivity)
+        assertEquals(ActivityType.SKIING, state.selectedActivity)
         assertFalse(state.isLoading)
         assertNull(state.error)
     }

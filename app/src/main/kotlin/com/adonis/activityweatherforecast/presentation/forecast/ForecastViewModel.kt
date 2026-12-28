@@ -16,6 +16,7 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.datetime.Clock
 import javax.inject.Inject
 
 @HiltViewModel
@@ -59,6 +60,33 @@ class ForecastViewModel @Inject constructor(
         }
     }
 
+    fun onRefresh() {
+        currentCity?.let { city ->
+            viewModelScope.launch {
+                _uiState.update { it.copy(isRefreshing = true) }
+
+                when (val result = getForecastUseCase(city)) {
+                    is Result.Success -> {
+                        _uiState.update {
+                            it.copy(
+                                city = result.data.city,
+                                dailyWeather = result.data.dailyWeather,
+                                isRefreshing = false,
+                                error = null,
+                                lastUpdated = Clock.System.now()
+                            )
+                        }
+                    }
+                    is Result.Error -> {
+                        _uiState.update {
+                            it.copy(error = result.error, isRefreshing = false)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     private fun observeFavoriteStatus(cityId: Long) {
         favoritesRepository.isFavorite(cityId)
             .onEach { isFavorite ->
@@ -77,7 +105,8 @@ class ForecastViewModel @Inject constructor(
                         it.copy(
                             city = result.data.city,
                             dailyWeather = result.data.dailyWeather,
-                            isLoading = false
+                            isLoading = false,
+                            lastUpdated = Clock.System.now()
                         )
                     }
                 }
