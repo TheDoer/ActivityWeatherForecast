@@ -85,6 +85,44 @@ class ForecastMapperTest {
     }
 
     @Test
+    fun `skiing score is capped at 20 when no fresh snowfall`() {
+        // Even with ideal cold temperature and low wind, no snow means poor skiing
+        val dto = createForecastDto(
+            days = 1,
+            tempMax = -5.0,
+            snowfall = 0.0,
+            wind = 5.0,
+        )
+
+        val forecast = dto.toDomain(testCity)
+        val skiingScore = forecast.dailyWeather[0].getSuitability(ActivityType.SKIING).score
+
+        assertTrue(
+            skiingScore <= 20,
+            "Skiing score must be <= 20 without snow, but was $skiingScore"
+        )
+    }
+
+    @Test
+    fun `skiing score allows good rating with minimal fresh snow`() {
+        // 1cm+ of fresh snow should unlock higher scores
+        val dto = createForecastDto(
+            days = 1,
+            tempMax = -5.0,
+            snowfall = 2.0,
+            wind = 5.0,
+        )
+
+        val forecast = dto.toDomain(testCity)
+        val skiingScore = forecast.dailyWeather[0].getSuitability(ActivityType.SKIING).score
+
+        assertTrue(
+            skiingScore > 20,
+            "Skiing score should be > 20 with 2cm snowfall, but was $skiingScore"
+        )
+    }
+
+    @Test
     fun `skiing score is high for cold weather with snow`() {
         val dto = createForecastDto(
             days = 1,

@@ -72,9 +72,18 @@ private fun calculateSuitabilityScores(
 }
 
 /**
- * Skiing: Best with cold temps (< 5°C), snow, low wind
+ * Skiing: Best with cold temps (< 5°C), snow, low wind.
+ *
+ * Without fresh snowfall, skiing conditions are poor regardless of temperature.
+ * The API provides snowfall (new snow) but not snow depth (existing snow on ground),
+ * so we require fresh snowfall for good scores.
  */
 private fun calculateSkiingScore(tempMax: Double, snowfall: Double, wind: Double): Int {
+    // No fresh snow means poor skiing conditions (max score 20)
+    if (snowfall < 1.0) {
+        return calculateSkiingScoreWithoutSnow(tempMax, wind)
+    }
+
     var score = 0
 
     // Temperature: ideal -10 to 0°C
@@ -86,13 +95,12 @@ private fun calculateSkiingScore(tempMax: Double, snowfall: Double, wind: Double
         else -> 0
     }
 
-    // Snowfall: more is better
+    // Snowfall: more is better (only reached if snowfall >= 1cm)
     score += when {
         snowfall > 20 -> 40
         snowfall > 10 -> 35
         snowfall > 5 -> 30
-        snowfall > 0 -> 20
-        else -> 5
+        else -> 20
     }
 
     // Wind: lower is better
@@ -105,6 +113,31 @@ private fun calculateSkiingScore(tempMax: Double, snowfall: Double, wind: Double
     }
 
     return score.coerceIn(0, 100)
+}
+
+/**
+ * Calculates skiing score when there's no fresh snowfall.
+ * Maximum possible score is 20 (Poor rating) since you can't ski without snow.
+ */
+private fun calculateSkiingScoreWithoutSnow(tempMax: Double, wind: Double): Int {
+    var score = 0
+
+    // Some points for cold temps (snow preservation potential)
+    score += when {
+        tempMax < 0 -> 10
+        tempMax < 5 -> 5
+        else -> 0
+    }
+
+    // Some points for calm conditions
+    score += when {
+        wind < 15 -> 10
+        wind < 25 -> 5
+        else -> 0
+    }
+
+    // Cap at 20 (Poor) - no snow means poor conditions
+    return score.coerceIn(0, 20)
 }
 
 /**
