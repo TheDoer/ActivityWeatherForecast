@@ -123,7 +123,10 @@ Each activity has a scoring algorithm (0-100) based on weighted weather factors:
 | Debounced search | 300ms delay to reduce API calls |
 | No offline mode | Weather data is time-sensitive |
 | Light theme only | Dark mode out of scope for initial version |
-| No favorites | Out of scope for initial version |
+
+## Why Favorites?
+
+The brief did not request favorites, but I added this feature because weather apps have an inherently repetitive use case. Users typically check the same cities daily. Favorites reduce friction and demonstrate proficiency with local persistence (Room, Flow, repository pattern). See [DECISIONS.md](./DECISIONS.md) for full rationale.
 
 ## Running Tests
 

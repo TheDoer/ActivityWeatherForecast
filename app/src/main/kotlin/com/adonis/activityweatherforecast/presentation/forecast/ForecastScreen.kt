@@ -616,8 +616,8 @@ private fun getReasonText(day: DailyWeather, activityType: ActivityType): String
         ActivityType.SKIING -> {
             when {
                 day.snowfallSum > 10 && day.temperatureMax < 5 -> stringResource(R.string.reason_skiing_excellent)
-                day.snowfallSum > 0 && day.temperatureMax < 10 -> stringResource(R.string.reason_skiing_good_snow)
-                day.temperatureMax < 5 && day.windSpeedMax < 20 -> stringResource(R.string.reason_skiing_cold_calm)
+                day.snowfallSum >= 1 && day.temperatureMax < 10 -> stringResource(R.string.reason_skiing_good_snow)
+                day.snowfallSum < 1 && day.temperatureMax < 5 -> stringResource(R.string.reason_skiing_no_snow)
                 day.temperatureMax >= 10 -> stringResource(R.string.reason_skiing_too_warm)
                 day.windSpeedMax >= 30 -> stringResource(R.string.reason_skiing_too_windy)
                 else -> stringResource(R.string.reason_skiing_no_snow)
