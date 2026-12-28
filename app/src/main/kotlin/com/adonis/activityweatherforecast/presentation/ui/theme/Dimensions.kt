@@ -51,6 +51,10 @@ object Dimensions {
 
     // Chip
     val ChipSpacing = 6.dp
+    val ChipHeight = 40.dp
+
+    // Fade edge (scroll indicator)
+    val FadeEdgeWidth = 32.dp
 }
 
 /**

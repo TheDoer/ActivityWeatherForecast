@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -42,11 +43,19 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -71,8 +80,10 @@ import com.adonis.activityweatherforecast.domain.model.SuitabilityRating
 import com.adonis.activityweatherforecast.presentation.components.ErrorView
 import com.adonis.activityweatherforecast.presentation.components.LoadingView
 import com.adonis.activityweatherforecast.presentation.ui.theme.ActivityWeatherForecastTheme
+import com.adonis.activityweatherforecast.presentation.ui.theme.Dimensions
 import com.adonis.activityweatherforecast.presentation.util.formatDayName
 import com.adonis.activityweatherforecast.presentation.util.formatPrecipitationChance
+import com.adonis.activityweatherforecast.presentation.util.formatRelativeTime
 import com.adonis.activityweatherforecast.presentation.util.formatShortDate
 import com.adonis.activityweatherforecast.presentation.util.formatTemperatureRange
 import com.adonis.activityweatherforecast.presentation.util.formatWindSpeed
@@ -87,6 +98,7 @@ fun ForecastScreen(
     onRetry: () -> Unit,
     onDayClick: (DailyWeather) -> Unit,
     onToggleFavorite: () -> Unit,
+    onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -152,17 +164,20 @@ fun ForecastScreen(
             onActivitySelected = onActivitySelected,
             onRetry = onRetry,
             onDayClick = onDayClick,
+            onRefresh = onRefresh,
             modifier = Modifier.padding(paddingValues)
         )
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ForecastContent(
     uiState: ForecastUiState,
     onActivitySelected: (ActivityType) -> Unit,
     onRetry: () -> Unit,
     onDayClick: (DailyWeather) -> Unit,
+    onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Box(modifier = modifier.fillMaxSize()) {
@@ -179,37 +194,53 @@ private fun ForecastContent(
             }
 
             uiState.showContent -> {
-                Column(modifier = Modifier.fillMaxSize()) {
-                    ActivitySelector(
-                        selectedActivity = uiState.selectedActivity,
-                        onActivitySelected = onActivitySelected,
-                        getBestScore = { uiState.getBestScoreFor(it) },
-                        modifier = Modifier.padding(vertical = 8.dp)
-                    )
+                PullToRefreshBox(
+                    isRefreshing = uiState.isRefreshing,
+                    onRefresh = onRefresh,
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        ActivitySelector(
+                            selectedActivity = uiState.selectedActivity,
+                            onActivitySelected = onActivitySelected,
+                            getBestScore = { uiState.getBestScoreFor(it) },
+                            modifier = Modifier.padding(vertical = 8.dp)
+                        )
 
-                    ForecastSummary(
-                        bestDay = uiState.bestDay,
-                        goodDaysCount = uiState.goodDaysCount,
-                        selectedActivity = uiState.selectedActivity,
-                        modifier = Modifier.padding(horizontal = 16.dp)
-                    )
+                        uiState.lastUpdated?.let { timestamp ->
+                            Text(
+                                text = stringResource(R.string.last_updated, timestamp.formatRelativeTime()),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 16.dp)
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                        }
 
-                    Spacer(modifier = Modifier.height(16.dp))
+                        ForecastSummary(
+                            bestDay = uiState.bestDay,
+                            goodDaysCount = uiState.goodDaysCount,
+                            selectedActivity = uiState.selectedActivity,
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
 
-                    Text(
-                        text = stringResource(R.string.all_days_best_first),
-                        style = MaterialTheme.typography.titleMedium,
-                        modifier = Modifier.padding(horizontal = 16.dp)
-                    )
+                        Spacer(modifier = Modifier.height(16.dp))
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                        Text(
+                            text = stringResource(R.string.all_days_best_first),
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.padding(horizontal = 16.dp)
+                        )
 
-                    DaysList(
-                        days = uiState.sortedByActivity,
-                        selectedActivity = uiState.selectedActivity,
-                        onDayClick = onDayClick,
-                        modifier = Modifier.weight(1f)
-                    )
+                        Spacer(modifier = Modifier.height(8.dp))
+
+                        DaysList(
+                            days = uiState.sortedByActivity,
+                            selectedActivity = uiState.selectedActivity,
+                            onDayClick = onDayClick,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                 }
             }
         }
@@ -223,17 +254,53 @@ fun ActivitySelector(
     getBestScore: (ActivityType) -> Int,
     modifier: Modifier = Modifier,
 ) {
-    LazyRow(
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        contentPadding = PaddingValues(horizontal = 16.dp)
-    ) {
-        items(ActivityType.entries.toList()) { activity ->
-            ActivityChip(
-                activity = activity,
-                isSelected = activity == selectedActivity,
-                bestScore = getBestScore(activity),
-                onClick = { onActivitySelected(activity) }
+    val listState = rememberLazyListState()
+    val showEndFade by remember {
+        derivedStateOf {
+            val lastVisibleItem = listState.layoutInfo.visibleItemsInfo.lastOrNull()
+            val totalItems = listState.layoutInfo.totalItemsCount
+            lastVisibleItem != null && lastVisibleItem.index < totalItems - 1
+        }
+    }
+
+    val surfaceColor = MaterialTheme.colorScheme.surface
+
+    Box(modifier = modifier.fillMaxWidth()) {
+        LazyRow(
+            state = listState,
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp)
+        ) {
+            items(ActivityType.entries.toList()) { activity ->
+                ActivityChip(
+                    activity = activity,
+                    isSelected = activity == selectedActivity,
+                    bestScore = getBestScore(activity),
+                    onClick = { onActivitySelected(activity) }
+                )
+            }
+        }
+
+        if (showEndFade) {
+            Box(
+                modifier = Modifier
+                    .align(Alignment.CenterEnd)
+                    .width(Dimensions.FadeEdgeWidth)
+                    .height(Dimensions.ChipHeight)
+                    .drawWithContent {
+                        drawContent()
+                        drawRect(
+                            brush = Brush.horizontalGradient(
+                                colors = listOf(
+                                    Color.Transparent,
+                                    surfaceColor
+                                )
+                            ),
+                            topLeft = Offset.Zero,
+                            size = Size(size.width, size.height)
+                        )
+                    }
             )
         }
     }
@@ -795,7 +862,8 @@ private fun ForecastScreenPreview(
             onBackClick = {},
             onRetry = {},
             onDayClick = {},
-            onToggleFavorite = {}
+            onToggleFavorite = {},
+            onRefresh = {}
         )
     }
 }

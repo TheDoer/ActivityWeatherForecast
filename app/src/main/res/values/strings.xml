@@ -21,6 +21,8 @@
     <string name="score_out_of">%1$d out of 100</string>
     <string name="no_favorable_days">No days have favourable %1$s conditions this week.</string>
     <string name="good_days_summary">%1$d of 7 days rated Good or better</string>
+    <string name="last_updated">Updated %1$s</string>
+    <string name="last_updated_just_now">Updated just now</string>
 
     <!-- Activities -->
     <string name="activity_skiing">Skiing</string>
