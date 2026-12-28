@@ -111,4 +111,15 @@
     <string name="cd_view_details">View details</string>
     <string name="cd_weather_overview">Weather overview: high %1$d degrees, low %2$d degrees</string>
     <string name="cd_activity_score">%1$s suitability: %2$d out of 100, %3$s conditions</string>
+    <string name="cd_city_item">%1$s, %2$s. Double tap to view forecast.</string>
+    <string name="cd_favorite_item">Favorite city: %1$s, %2$s. Double tap to view forecast.</string>
+    <string name="cd_day_card">%1$s, %2$s. %3$s conditions, score %4$d. High %5$d degrees, low %6$d degrees, %7$d percent chance of rain. Double tap for details.</string>
+    <string name="cd_activity_chip">%1$s activity. Best score %2$d. %3$s</string>
+    <string name="cd_loading">Loading, please wait</string>
+    <string name="cd_search_results_count">%1$d cities found</string>
+    <string name="cd_no_results">No cities found for your search</string>
+    <string name="cd_weather_detail">%1$s: %2$s</string>
+    <string name="cd_best_day_announcement">Best day for %1$s is %2$s with %3$s conditions</string>
+    <string name="cd_favorite_added">%1$s added to favorites</string>
+    <string name="cd_favorite_removed">%1$s removed from favorites</string>
 </resources>

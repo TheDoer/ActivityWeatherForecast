@@ -49,8 +49,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -251,6 +254,10 @@ private fun ActivityChip(
         else -> Color(0xFFFF5722)
     }
 
+    val activityName = stringResource(activity.labelResId)
+    val selectionState = if (isSelected) "Selected" else "Not selected"
+    val chipDescription = stringResource(R.string.cd_activity_chip, activityName, bestScore, selectionState)
+
     FilterChip(
         selected = isSelected,
         onClick = onClick,
@@ -260,7 +267,7 @@ private fun ActivityChip(
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
-                    text = stringResource(activity.labelResId),
+                    text = activityName,
                     style = MaterialTheme.typography.labelLarge
                 )
                 Text(
@@ -275,7 +282,10 @@ private fun ActivityChip(
                 )
             }
         },
-        modifier = modifier,
+        modifier = modifier.semantics {
+            contentDescription = chipDescription
+            stateDescription = selectionState
+        },
         colors = FilterChipDefaults.filterChipColors(
             selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
             selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
@@ -314,7 +324,8 @@ private fun ForecastSummary(
                         Text(
                             text = stringResource(R.string.best_available_day),
                             style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.semantics { heading() }
                         )
 
                         Spacer(modifier = Modifier.height(4.dp))
@@ -426,6 +437,18 @@ fun DayCard(
 ) {
     val suitability = day.getSuitability(selectedActivity)
     val reasonText = getReasonText(day, selectedActivity)
+    val ratingLabel = stringResource(suitability.rating.labelResId)
+    
+    val cardDescription = stringResource(
+        R.string.cd_day_card,
+        day.date.formatDayName(),
+        day.date.formatShortDate(),
+        ratingLabel,
+        suitability.score,
+        day.temperatureMax.toInt(),
+        day.temperatureMin.toInt(),
+        day.precipitationProbability
+    )
 
     Surface(
         modifier = modifier
@@ -437,6 +460,9 @@ fun DayCard(
                 spotColor = Color.Black.copy(alpha = 0.08f)
             )
             .clip(RoundedCornerShape(16.dp))
+            .semantics(mergeDescendants = true) {
+                contentDescription = cardDescription
+            }
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.surface,
@@ -445,13 +471,11 @@ fun DayCard(
         Column(
             modifier = Modifier.padding(20.dp)
         ) {
-            // Header: Day name, date, score badge, and chevron
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Left: Day and date
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = day.date.formatDayName(),
@@ -467,29 +491,25 @@ fun DayCard(
                     )
                 }
 
-                // Right: Rating label + Badge + Chevron
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    // Rating text
                     Text(
-                        text = stringResource(suitability.rating.labelResId),
+                        text = ratingLabel,
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Medium,
                         color = getSuitabilityColor(suitability.rating)
                     )
 
-                    // Score badge
                     SuitabilityBadge(
                         suitability = suitability,
                         size = SuitabilityBadgeSize.Medium
                     )
 
-                    // Chevron
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                        contentDescription = stringResource(R.string.cd_view_details),
+                        contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                         modifier = Modifier.size(24.dp)
                     )
@@ -498,7 +518,6 @@ fun DayCard(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            // Reason line
             Text(
                 text = reasonText,
                 style = MaterialTheme.typography.bodyMedium,
@@ -507,7 +526,6 @@ fun DayCard(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Divider
             HorizontalDivider(
                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
                 thickness = 1.dp
@@ -515,7 +533,6 @@ fun DayCard(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Weather details row
             WeatherDetailsRow(
                 day = day,
                 modifier = Modifier.fillMaxWidth()
@@ -662,13 +679,17 @@ private fun WeatherDetailItem(
     label: String,
     modifier: Modifier = Modifier,
 ) {
+    val detailDescription = stringResource(R.string.cd_weather_detail, label, value)
+    
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = modifier
+        modifier = modifier.clearAndSetSemantics {
+            contentDescription = detailDescription
+        }
     ) {
         Icon(
             imageVector = icon,
-            contentDescription = label,
+            contentDescription = null,
             modifier = Modifier.size(20.dp),
             tint = MaterialTheme.colorScheme.onSurfaceVariant
         )

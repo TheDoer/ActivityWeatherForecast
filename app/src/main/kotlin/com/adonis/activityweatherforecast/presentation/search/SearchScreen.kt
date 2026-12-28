@@ -41,8 +41,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
@@ -106,7 +111,8 @@ private fun SearchHeader(
         Text(
             text = stringResource(R.string.search_title),
             style = MaterialTheme.typography.headlineMedium,
-            color = MaterialTheme.colorScheme.onSurface
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.semantics { heading() }
         )
 
         Spacer(modifier = Modifier.height(Dimensions.XSmall))
@@ -129,13 +135,18 @@ private fun SearchHeader(
             leadingIcon = {
                 Icon(
                     imageVector = Icons.Default.Search,
-                    contentDescription = stringResource(R.string.cd_search)
+                    contentDescription = null
                 )
             },
             trailingIcon = {
                 if (isLoading) {
                     CircularProgressIndicator(
-                        modifier = Modifier.size(Dimensions.IconMedium),
+                        modifier = Modifier
+                            .size(Dimensions.IconMedium)
+                            .semantics {
+                                contentDescription = "Loading search results"
+                                liveRegion = LiveRegionMode.Polite
+                            },
                         strokeWidth = Dimensions.StrokeWidth
                     )
                 } else if (query.isNotEmpty()) {
@@ -237,9 +248,15 @@ private fun FavoriteItem(
     onRemove: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val locationDescription = city.admin1?.let { "$it, ${city.country}" } ?: city.country
+    val itemDescription = stringResource(R.string.cd_favorite_item, city.name, locationDescription)
+
     Card(
         modifier = modifier
             .fillMaxWidth()
+            .semantics(mergeDescendants = true) {
+                contentDescription = itemDescription
+            }
             .clickable(
                 onClick = onClick,
                 role = Role.Button,
@@ -279,7 +296,7 @@ private fun FavoriteItem(
                 )
 
                 Text(
-                    text = city.admin1?.let { "$it, ${city.country}" } ?: city.country,
+                    text = locationDescription,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -289,11 +306,15 @@ private fun FavoriteItem(
 
             IconButton(
                 onClick = onRemove,
-                modifier = Modifier.size(Dimensions.IconLarge)
+                modifier = Modifier
+                    .size(Dimensions.IconLarge)
+                    .clearAndSetSemantics {
+                        contentDescription = "Remove ${city.name} from favorites"
+                    }
             ) {
                 Icon(
                     imageVector = Icons.Default.Close,
-                    contentDescription = stringResource(R.string.cd_remove_favorite),
+                    contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
@@ -330,9 +351,15 @@ private fun CityItem(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val locationDescription = city.admin1?.let { "$it, ${city.country}" } ?: city.country
+    val itemDescription = stringResource(R.string.cd_city_item, city.name, locationDescription)
+
     Card(
         modifier = modifier
             .fillMaxWidth()
+            .semantics(mergeDescendants = true) {
+                contentDescription = itemDescription
+            }
             .clickable(
                 onClick = onClick,
                 role = Role.Button,
@@ -372,7 +399,7 @@ private fun CityItem(
                 )
 
                 Text(
-                    text = city.admin1?.let { "$it, ${city.country}" } ?: city.country,
+                    text = locationDescription,
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
