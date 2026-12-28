@@ -71,7 +71,8 @@ class ForecastRepositoryImplTest {
         val result = repository.getForecast(testCity)
 
         assertTrue(result is Result.Error)
-        assertEquals("Network error", (result as Result.Error).message)
+        // IOException is mapped to Network error with standard message
+        assertEquals("Network error. Check your connection.", (result as Result.Error).message)
     }
 
     @Test
@@ -86,7 +87,8 @@ class ForecastRepositoryImplTest {
         val result = repository.getForecast(testCity)
 
         assertTrue(result is Result.Error)
-        assertEquals("Failed to get forecast", (result as Result.Error).message)
+        // RuntimeException with no message maps to Unknown error
+        assertEquals("An unexpected error occurred", (result as Result.Error).message)
     }
 
     private fun createForecastResponseDto(): ForecastResponseDto {

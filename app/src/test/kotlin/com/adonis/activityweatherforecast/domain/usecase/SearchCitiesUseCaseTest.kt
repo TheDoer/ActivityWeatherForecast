@@ -1,5 +1,6 @@
 package com.adonis.activityweatherforecast.domain.usecase
 
+import com.adonis.activityweatherforecast.domain.model.AppError
 import com.adonis.activityweatherforecast.domain.model.City
 import com.adonis.activityweatherforecast.domain.model.Result
 import com.adonis.activityweatherforecast.domain.repository.CityRepository
@@ -113,12 +114,13 @@ class SearchCitiesUseCaseTest {
 
     @Test
     fun `invoke propagates repository error`() = runTest {
-        coEvery { cityRepository.searchCities("Berlin") } returns Result.Error("Network error")
+        val error = AppError.Network(message = "Network error")
+        coEvery { cityRepository.searchCities("Berlin") } returns Result.Error(error)
 
         val result = useCase("Berlin")
 
         assertTrue(result is Result.Error)
-        assertEquals("Network error", (result as Result.Error).message)
+        assertEquals(error, (result as Result.Error).error)
     }
 
     @Test

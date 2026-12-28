@@ -3,6 +3,7 @@ package com.adonis.activityweatherforecast.presentation.forecast
 import androidx.lifecycle.SavedStateHandle
 import com.adonis.activityweatherforecast.domain.model.ActivitySuitability
 import com.adonis.activityweatherforecast.domain.model.ActivityType
+import com.adonis.activityweatherforecast.domain.model.AppError
 import com.adonis.activityweatherforecast.domain.model.City
 import com.adonis.activityweatherforecast.domain.model.DailyWeather
 import com.adonis.activityweatherforecast.domain.model.Forecast
@@ -89,7 +90,7 @@ class ForecastViewModelTest {
         assertTrue(state.dailyWeather.isEmpty())
         assertEquals(ActivityType.OUTDOOR_SIGHTSEEING, state.selectedActivity)
         assertFalse(state.isLoading)
-        assertNull(state.errorMessage)
+        assertNull(state.error)
     }
 
     @Test
@@ -104,19 +105,20 @@ class ForecastViewModelTest {
         assertEquals(testCity, state.city)
         assertEquals(testForecast.dailyWeather, state.dailyWeather)
         assertFalse(state.isLoading)
-        assertNull(state.errorMessage)
+        assertNull(state.error)
     }
 
     @Test
     fun `loadForecast shows error on failure`() = runTest {
-        coEvery { getForecastUseCase(testCity) } returns Result.Error("API error")
+        val error = AppError.Network(message = "API error")
+        coEvery { getForecastUseCase(testCity) } returns Result.Error(error)
         viewModel = ForecastViewModel(getForecastUseCase, savedStateHandle)
 
         viewModel.loadForecast(testCity)
         advanceUntilIdle()
 
         val state = viewModel.uiState.value
-        assertEquals("API error", state.errorMessage)
+        assertEquals(error, state.error)
         assertFalse(state.isLoading)
     }
 
@@ -145,7 +147,7 @@ class ForecastViewModelTest {
 
     @Test
     fun `onRetry refetches forecast for current city`() = runTest {
-        coEvery { getForecastUseCase(testCity) } returns Result.Error("Error")
+        coEvery { getForecastUseCase(testCity) } returns Result.Error(AppError.Network())
         viewModel = ForecastViewModel(getForecastUseCase, savedStateHandle)
 
         viewModel.loadForecast(testCity)
@@ -160,17 +162,17 @@ class ForecastViewModelTest {
     }
 
     @Test
-    fun `clearError removes error message`() = runTest {
-        coEvery { getForecastUseCase(testCity) } returns Result.Error("Error")
+    fun `clearError removes error`() = runTest {
+        coEvery { getForecastUseCase(testCity) } returns Result.Error(AppError.Network(message = "Error"))
         viewModel = ForecastViewModel(getForecastUseCase, savedStateHandle)
 
         viewModel.loadForecast(testCity)
         advanceUntilIdle()
 
-        assertEquals("Error", viewModel.uiState.value.errorMessage)
+        assertTrue(viewModel.uiState.value.error != null)
 
         viewModel.clearError()
 
-        assertNull(viewModel.uiState.value.errorMessage)
+        assertNull(viewModel.uiState.value.error)
     }
 }

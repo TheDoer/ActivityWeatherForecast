@@ -46,7 +46,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.tooling.preview.PreviewParameter
 import androidx.compose.ui.tooling.preview.PreviewParameterProvider
+import androidx.compose.ui.unit.dp
 import com.adonis.activityweatherforecast.R
+import com.adonis.activityweatherforecast.domain.model.AppError
 import com.adonis.activityweatherforecast.domain.model.City
 import com.adonis.activityweatherforecast.presentation.components.EmptyStateView
 import com.adonis.activityweatherforecast.presentation.components.ErrorView
@@ -159,10 +161,9 @@ private fun SearchContent(
 ) {
     Box(modifier = modifier.fillMaxSize()) {
         when {
-            uiState.errorMessage != null -> {
+            uiState.error != null -> {
                 ErrorView(
-                    title = stringResource(R.string.search_failed),
-                    message = uiState.errorMessage,
+                    error = uiState.error,
                     onRetry = onRetry
                 )
             }
@@ -328,7 +329,7 @@ class SearchUiStatePreviewProvider : PreviewParameterProvider<SearchUiState> {
             )
         ),
         SearchUiState(query = "XYZ123", cities = emptyList()),
-        SearchUiState(query = "Test", errorMessage = "Network error. Please check your connection.")
+        SearchUiState(query = "Test", error = AppError.Network(message = "Network error. Please check your connection."))
     )
 }
 

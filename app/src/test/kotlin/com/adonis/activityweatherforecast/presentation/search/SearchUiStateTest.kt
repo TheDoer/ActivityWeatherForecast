@@ -1,5 +1,6 @@
 package com.adonis.activityweatherforecast.presentation.search
 
+import com.adonis.activityweatherforecast.domain.model.AppError
 import com.adonis.activityweatherforecast.domain.model.City
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -39,7 +40,7 @@ class SearchUiStateTest {
 
     @Test
     fun `showEmptyState is false when has error`() {
-        val state = SearchUiState(query = "XY", cities = emptyList(), errorMessage = "Error")
+        val state = SearchUiState(query = "XY", cities = emptyList(), error = AppError.Network())
 
         assertFalse(state.showEmptyState)
     }
@@ -72,6 +73,6 @@ class SearchUiStateTest {
         assertTrue(state.query.isEmpty())
         assertTrue(state.cities.isEmpty())
         assertFalse(state.isLoading)
-        assertTrue(state.errorMessage == null)
+        assertTrue(state.error == null)
     }
 }

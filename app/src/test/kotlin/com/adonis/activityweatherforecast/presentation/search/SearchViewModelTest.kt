@@ -1,5 +1,6 @@
 package com.adonis.activityweatherforecast.presentation.search
 
+import com.adonis.activityweatherforecast.domain.model.AppError
 import com.adonis.activityweatherforecast.domain.model.City
 import com.adonis.activityweatherforecast.domain.model.Result
 import com.adonis.activityweatherforecast.domain.usecase.SearchCitiesUseCase
@@ -58,7 +59,7 @@ class SearchViewModelTest {
         assertEquals("", state.query)
         assertTrue(state.cities.isEmpty())
         assertFalse(state.isLoading)
-        assertNull(state.errorMessage)
+        assertNull(state.error)
     }
 
     @Test
@@ -98,19 +99,20 @@ class SearchViewModelTest {
         val state = viewModel.uiState.value
         assertEquals(testCities, state.cities)
         assertFalse(state.isLoading)
-        assertNull(state.errorMessage)
+        assertNull(state.error)
     }
 
     @Test
-    fun `failed search shows error message`() = runTest(testDispatcher) {
-        coEvery { searchCitiesUseCase("London") } returns Result.Error("Network error")
+    fun `failed search shows error`() = runTest(testDispatcher) {
+        val error = AppError.Network(message = "Network error")
+        coEvery { searchCitiesUseCase("London") } returns Result.Error(error)
         val viewModel = SearchViewModel(searchCitiesUseCase)
 
         viewModel.onQueryChanged("London")
         advanceTimeBy(400)
 
         val state = viewModel.uiState.value
-        assertEquals("Network error", state.errorMessage)
+        assertEquals(error, state.error)
         assertFalse(state.isLoading)
         assertTrue(state.cities.isEmpty())
     }
@@ -141,17 +143,17 @@ class SearchViewModelTest {
     }
 
     @Test
-    fun `clearError removes error message`() = runTest(testDispatcher) {
-        coEvery { searchCitiesUseCase("Test") } returns Result.Error("Error")
+    fun `clearError removes error`() = runTest(testDispatcher) {
+        coEvery { searchCitiesUseCase("Test") } returns Result.Error(AppError.Network(message = "Error"))
         val viewModel = SearchViewModel(searchCitiesUseCase)
 
         viewModel.onQueryChanged("Test")
         advanceTimeBy(400)
 
-        assertEquals("Error", viewModel.uiState.value.errorMessage)
+        assertTrue(viewModel.uiState.value.error != null)
 
         viewModel.clearError()
 
-        assertNull(viewModel.uiState.value.errorMessage)
+        assertNull(viewModel.uiState.value.error)
     }
 }

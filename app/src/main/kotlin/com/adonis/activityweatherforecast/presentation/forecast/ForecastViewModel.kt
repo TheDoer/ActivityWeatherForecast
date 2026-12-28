@@ -43,12 +43,12 @@ class ForecastViewModel @Inject constructor(
     }
 
     fun clearError() {
-        _uiState.update { it.copy(errorMessage = null) }
+        _uiState.update { it.copy(error = null) }
     }
 
     private fun fetchForecast(city: City) {
         viewModelScope.launch {
-            _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+            _uiState.update { it.copy(isLoading = true, error = null) }
 
             when (val result = getForecastUseCase(city)) {
                 is Result.Success -> {
@@ -62,7 +62,7 @@ class ForecastViewModel @Inject constructor(
                 }
                 is Result.Error -> {
                     _uiState.update {
-                        it.copy(errorMessage = result.message, isLoading = false)
+                        it.copy(error = result.error, isLoading = false)
                     }
                 }
             }

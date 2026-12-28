@@ -135,6 +135,6 @@ class ForecastUiStateTest {
         assertTrue(state.dailyWeather.isEmpty())
         assertEquals(ActivityType.OUTDOOR_SIGHTSEEING, state.selectedActivity)
         assertFalse(state.isLoading)
-        assertNull(state.errorMessage)
+        assertNull(state.error)
     }
 }

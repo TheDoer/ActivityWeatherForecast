@@ -96,8 +96,10 @@
     <!-- Errors -->
     <string name="error_generic">Something went wrong</string>
     <string name="error_network">No internet connection</string>
+    <string name="error_server">Server unavailable</string>
+    <string name="error_client">Invalid request</string>
     <string name="error_no_data">No data available</string>
-    <string name="button_retry">Retry</string>
+    <string name="button_retry">Try Again</string>
 
     <!-- Accessibility -->
     <string name="cd_back">Navigate back</string>
