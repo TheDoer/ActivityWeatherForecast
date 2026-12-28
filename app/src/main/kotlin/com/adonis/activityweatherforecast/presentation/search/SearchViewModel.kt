@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.adonis.activityweatherforecast.domain.model.City
 import com.adonis.activityweatherforecast.domain.model.Result
+import com.adonis.activityweatherforecast.domain.repository.FavoritesRepository
 import com.adonis.activityweatherforecast.domain.usecase.SearchCitiesUseCase
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.FlowPreview
@@ -22,6 +23,7 @@ import javax.inject.Inject
 @HiltViewModel
 class SearchViewModel @Inject constructor(
     private val searchCitiesUseCase: SearchCitiesUseCase,
+    private val favoritesRepository: FavoritesRepository,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SearchUiState.Initial)
@@ -31,6 +33,7 @@ class SearchViewModel @Inject constructor(
 
     init {
         observeSearchQuery()
+        observeFavorites()
     }
 
     @OptIn(FlowPreview::class)
@@ -39,6 +42,14 @@ class SearchViewModel @Inject constructor(
             .debounce(DEBOUNCE_MILLIS)
             .distinctUntilChanged()
             .onEach { query -> performSearch(query) }
+            .launchIn(viewModelScope)
+    }
+
+    private fun observeFavorites() {
+        favoritesRepository.getFavorites()
+            .onEach { favorites ->
+                _uiState.update { it.copy(favorites = favorites) }
+            }
             .launchIn(viewModelScope)
     }
 
@@ -62,6 +73,12 @@ class SearchViewModel @Inject constructor(
 
     fun clearError() {
         _uiState.update { it.copy(error = null) }
+    }
+
+    fun removeFavorite(cityId: Long) {
+        viewModelScope.launch {
+            favoritesRepository.removeFavorite(cityId)
+        }
     }
 
     private suspend fun performSearch(query: String) {

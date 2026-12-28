@@ -8,12 +8,15 @@ import com.adonis.activityweatherforecast.domain.model.City
 import com.adonis.activityweatherforecast.domain.model.DailyWeather
 import com.adonis.activityweatherforecast.domain.model.Forecast
 import com.adonis.activityweatherforecast.domain.model.Result
+import com.adonis.activityweatherforecast.domain.repository.FavoritesRepository
 import com.adonis.activityweatherforecast.domain.usecase.GetForecastUseCase
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.resetMain
@@ -32,6 +35,7 @@ import org.junit.jupiter.api.Test
 class ForecastViewModelTest {
 
     private lateinit var getForecastUseCase: GetForecastUseCase
+    private lateinit var favoritesRepository: FavoritesRepository
     private lateinit var savedStateHandle: SavedStateHandle
     private lateinit var viewModel: ForecastViewModel
     private val testDispatcher = StandardTestDispatcher()
@@ -73,7 +77,9 @@ class ForecastViewModelTest {
     fun setup() {
         Dispatchers.setMain(testDispatcher)
         getForecastUseCase = mockk()
+        favoritesRepository = mockk()
         savedStateHandle = SavedStateHandle()
+        every { favoritesRepository.isFavorite(any()) } returns flowOf(false)
     }
 
     @AfterEach
@@ -83,7 +89,7 @@ class ForecastViewModelTest {
 
     @Test
     fun `initial state is correct`() {
-        viewModel = ForecastViewModel(getForecastUseCase, savedStateHandle)
+        viewModel = ForecastViewModel(getForecastUseCase, favoritesRepository, savedStateHandle)
 
         val state = viewModel.uiState.value
         assertNull(state.city)
@@ -96,7 +102,7 @@ class ForecastViewModelTest {
     @Test
     fun `loadForecast fetches and updates state on success`() = runTest {
         coEvery { getForecastUseCase(testCity) } returns Result.Success(testForecast)
-        viewModel = ForecastViewModel(getForecastUseCase, savedStateHandle)
+        viewModel = ForecastViewModel(getForecastUseCase, favoritesRepository, savedStateHandle)
 
         viewModel.loadForecast(testCity)
         advanceUntilIdle()
@@ -112,7 +118,7 @@ class ForecastViewModelTest {
     fun `loadForecast shows error on failure`() = runTest {
         val error = AppError.Network(message = "API error")
         coEvery { getForecastUseCase(testCity) } returns Result.Error(error)
-        viewModel = ForecastViewModel(getForecastUseCase, savedStateHandle)
+        viewModel = ForecastViewModel(getForecastUseCase, favoritesRepository, savedStateHandle)
 
         viewModel.loadForecast(testCity)
         advanceUntilIdle()
@@ -125,7 +131,7 @@ class ForecastViewModelTest {
     @Test
     fun `loadForecast does not refetch if same city and data exists`() = runTest {
         coEvery { getForecastUseCase(testCity) } returns Result.Success(testForecast)
-        viewModel = ForecastViewModel(getForecastUseCase, savedStateHandle)
+        viewModel = ForecastViewModel(getForecastUseCase, favoritesRepository, savedStateHandle)
 
         viewModel.loadForecast(testCity)
         advanceUntilIdle()
@@ -138,7 +144,7 @@ class ForecastViewModelTest {
 
     @Test
     fun `onActivitySelected updates selected activity`() {
-        viewModel = ForecastViewModel(getForecastUseCase, savedStateHandle)
+        viewModel = ForecastViewModel(getForecastUseCase, favoritesRepository, savedStateHandle)
 
         viewModel.onActivitySelected(ActivityType.SKIING)
 
@@ -148,7 +154,7 @@ class ForecastViewModelTest {
     @Test
     fun `onRetry refetches forecast for current city`() = runTest {
         coEvery { getForecastUseCase(testCity) } returns Result.Error(AppError.Network())
-        viewModel = ForecastViewModel(getForecastUseCase, savedStateHandle)
+        viewModel = ForecastViewModel(getForecastUseCase, favoritesRepository, savedStateHandle)
 
         viewModel.loadForecast(testCity)
         advanceUntilIdle()
@@ -164,7 +170,7 @@ class ForecastViewModelTest {
     @Test
     fun `clearError removes error`() = runTest {
         coEvery { getForecastUseCase(testCity) } returns Result.Error(AppError.Network(message = "Error"))
-        viewModel = ForecastViewModel(getForecastUseCase, savedStateHandle)
+        viewModel = ForecastViewModel(getForecastUseCase, favoritesRepository, savedStateHandle)
 
         viewModel.loadForecast(testCity)
         advanceUntilIdle()

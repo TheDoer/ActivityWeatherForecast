@@ -20,6 +20,8 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Card
@@ -62,6 +64,7 @@ fun SearchScreen(
     onCityClick: (City) -> Unit,
     onRetry: () -> Unit,
     onClearError: () -> Unit,
+    onRemoveFavorite: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -83,6 +86,7 @@ fun SearchScreen(
                 uiState = uiState,
                 onCityClick = onCityClick,
                 onRetry = onRetry,
+                onRemoveFavorite = onRemoveFavorite,
                 modifier = Modifier.weight(1f)
             )
         }
@@ -157,6 +161,7 @@ private fun SearchContent(
     uiState: SearchUiState,
     onCityClick: (City) -> Unit,
     onRetry: () -> Unit,
+    onRemoveFavorite: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Box(modifier = modifier.fillMaxSize()) {
@@ -178,8 +183,119 @@ private fun SearchContent(
                     onCityClick = onCityClick
                 )
             }
+            uiState.showFavorites -> {
+                FavoritesList(
+                    favorites = uiState.favorites,
+                    onCityClick = onCityClick,
+                    onRemoveFavorite = onRemoveFavorite
+                )
+            }
             uiState.query.isEmpty() -> {
                 SearchPrompt()
+            }
+        }
+    }
+}
+
+@Composable
+private fun FavoritesList(
+    favorites: List<City>,
+    onCityClick: (City) -> Unit,
+    onRemoveFavorite: (Long) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    LazyColumn(
+        modifier = modifier.fillMaxSize(),
+        contentPadding = PaddingValues(horizontal = Dimensions.Default, vertical = Dimensions.Small),
+        verticalArrangement = Arrangement.spacedBy(Dimensions.Small)
+    ) {
+        item {
+            Text(
+                text = stringResource(R.string.favorites),
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(bottom = Dimensions.Small)
+            )
+        }
+        items(
+            items = favorites,
+            key = { it.id }
+        ) { city ->
+            FavoriteItem(
+                city = city,
+                onClick = { onCityClick(city) },
+                onRemove = { onRemoveFavorite(city.id) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun FavoriteItem(
+    city: City,
+    onClick: () -> Unit,
+    onRemove: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Card(
+        modifier = modifier
+            .fillMaxWidth()
+            .clickable(
+                onClick = onClick,
+                role = Role.Button,
+                interactionSource = remember { MutableInteractionSource() },
+                indication = ripple(
+                    bounded = true,
+                    color = MaterialTheme.colorScheme.primary
+                )
+            ),
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
+        )
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(Dimensions.Default),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                imageVector = Icons.Default.Favorite,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(Dimensions.IconMedium)
+            )
+
+            Column(
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = Dimensions.Medium)
+            ) {
+                Text(
+                    text = city.name,
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                Text(
+                    text = city.admin1?.let { "$it, ${city.country}" } ?: city.country,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            IconButton(
+                onClick = onRemove,
+                modifier = Modifier.size(Dimensions.IconLarge)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = stringResource(R.string.cd_remove_favorite),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             }
         }
     }
@@ -344,7 +460,8 @@ private fun SearchScreenPreview(
             onQueryChanged = {},
             onCityClick = {},
             onRetry = {},
-            onClearError = {}
+            onClearError = {},
+            onRemoveFavorite = {}
         )
     }
 }

@@ -6,6 +6,7 @@ import com.adonis.activityweatherforecast.domain.model.City
 data class SearchUiState(
     val query: String = "",
     val cities: List<City> = emptyList(),
+    val favorites: List<City> = emptyList(),
     val isLoading: Boolean = false,
     val error: AppError? = null,
 ) {
@@ -14,6 +15,9 @@ data class SearchUiState(
 
     val showResults: Boolean
         get() = cities.isNotEmpty()
+
+    val showFavorites: Boolean
+        get() = query.isEmpty() && favorites.isNotEmpty() && error == null
 
     companion object {
         val Initial = SearchUiState()

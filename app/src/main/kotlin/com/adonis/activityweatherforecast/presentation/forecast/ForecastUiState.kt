@@ -11,6 +11,7 @@ data class ForecastUiState(
     val selectedActivity: ActivityType = ActivityType.OUTDOOR_SIGHTSEEING,
     val isLoading: Boolean = false,
     val error: AppError? = null,
+    val isFavorite: Boolean = false,
 ) {
     val sortedByActivity: List<DailyWeather>
         get() = dailyWeather.sortedByDescending { it.getSuitability(selectedActivity).score }

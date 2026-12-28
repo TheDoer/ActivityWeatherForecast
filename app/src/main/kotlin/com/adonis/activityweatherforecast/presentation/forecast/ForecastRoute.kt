@@ -29,6 +29,7 @@ fun ForecastRoute(
         onBackClick = onBackClick,
         onDayClick = onDayClick,
         onRetry = viewModel::onRetry,
+        onToggleFavorite = viewModel::toggleFavorite,
         modifier = modifier
     )
 }
