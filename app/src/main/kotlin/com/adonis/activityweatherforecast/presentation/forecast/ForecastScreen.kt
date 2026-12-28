@@ -24,6 +24,8 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Air
 import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Thermostat
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material3.Card
@@ -81,6 +83,7 @@ fun ForecastScreen(
     onBackClick: () -> Unit,
     onRetry: () -> Unit,
     onDayClick: (DailyWeather) -> Unit,
+    onToggleFavorite: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Scaffold(
@@ -111,6 +114,27 @@ fun ForecastScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.cd_back)
+                        )
+                    }
+                },
+                actions = {
+                    IconButton(onClick = onToggleFavorite) {
+                        Icon(
+                            imageVector = if (uiState.isFavorite) {
+                                Icons.Default.Favorite
+                            } else {
+                                Icons.Default.FavoriteBorder
+                            },
+                            contentDescription = if (uiState.isFavorite) {
+                                stringResource(R.string.cd_remove_favorite)
+                            } else {
+                                stringResource(R.string.cd_favorite)
+                            },
+                            tint = if (uiState.isFavorite) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            }
                         )
                     }
                 },
@@ -749,7 +773,8 @@ private fun ForecastScreenPreview(
             onActivitySelected = {},
             onBackClick = {},
             onRetry = {},
-            onDayClick = {}
+            onDayClick = {},
+            onToggleFavorite = {}
         )
     }
 }

@@ -3,12 +3,15 @@ package com.adonis.activityweatherforecast.presentation.search
 import com.adonis.activityweatherforecast.domain.model.AppError
 import com.adonis.activityweatherforecast.domain.model.City
 import com.adonis.activityweatherforecast.domain.model.Result
+import com.adonis.activityweatherforecast.domain.repository.FavoritesRepository
 import com.adonis.activityweatherforecast.domain.usecase.SearchCitiesUseCase
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
 import kotlinx.coroutines.test.resetMain
@@ -26,6 +29,7 @@ import org.junit.jupiter.api.Test
 class SearchViewModelTest {
 
     private lateinit var searchCitiesUseCase: SearchCitiesUseCase
+    private lateinit var favoritesRepository: FavoritesRepository
     private val testDispatcher = UnconfinedTestDispatcher()
 
     private val testCities = listOf(
@@ -43,7 +47,9 @@ class SearchViewModelTest {
     fun setup() {
         Dispatchers.setMain(testDispatcher)
         searchCitiesUseCase = mockk()
+        favoritesRepository = mockk()
         coEvery { searchCitiesUseCase(any()) } returns Result.Success(emptyList())
+        every { favoritesRepository.getFavorites() } returns flowOf(emptyList())
     }
 
     @AfterEach
@@ -53,7 +59,7 @@ class SearchViewModelTest {
 
     @Test
     fun `initial state is correct`() {
-        val viewModel = SearchViewModel(searchCitiesUseCase)
+        val viewModel = SearchViewModel(searchCitiesUseCase, favoritesRepository)
 
         val state = viewModel.uiState.value
         assertEquals("", state.query)
@@ -64,7 +70,7 @@ class SearchViewModelTest {
 
     @Test
     fun `onQueryChanged updates query in state`() = runTest(testDispatcher) {
-        val viewModel = SearchViewModel(searchCitiesUseCase)
+        val viewModel = SearchViewModel(searchCitiesUseCase, favoritesRepository)
 
         viewModel.onQueryChanged("Lon")
 
@@ -74,7 +80,7 @@ class SearchViewModelTest {
     @Test
     fun `search is debounced`() = runTest(testDispatcher) {
         coEvery { searchCitiesUseCase(any()) } returns Result.Success(testCities)
-        val viewModel = SearchViewModel(searchCitiesUseCase)
+        val viewModel = SearchViewModel(searchCitiesUseCase, favoritesRepository)
 
         viewModel.onQueryChanged("L")
         viewModel.onQueryChanged("Lo")
@@ -91,7 +97,7 @@ class SearchViewModelTest {
     @Test
     fun `successful search updates cities`() = runTest(testDispatcher) {
         coEvery { searchCitiesUseCase("London") } returns Result.Success(testCities)
-        val viewModel = SearchViewModel(searchCitiesUseCase)
+        val viewModel = SearchViewModel(searchCitiesUseCase, favoritesRepository)
 
         viewModel.onQueryChanged("London")
         advanceTimeBy(400)
@@ -106,7 +112,7 @@ class SearchViewModelTest {
     fun `failed search shows error`() = runTest(testDispatcher) {
         val error = AppError.Network(message = "Network error")
         coEvery { searchCitiesUseCase("London") } returns Result.Error(error)
-        val viewModel = SearchViewModel(searchCitiesUseCase)
+        val viewModel = SearchViewModel(searchCitiesUseCase, favoritesRepository)
 
         viewModel.onQueryChanged("London")
         advanceTimeBy(400)
@@ -119,7 +125,7 @@ class SearchViewModelTest {
 
     @Test
     fun `query less than 2 characters clears results without API call`() = runTest(testDispatcher) {
-        val viewModel = SearchViewModel(searchCitiesUseCase)
+        val viewModel = SearchViewModel(searchCitiesUseCase, favoritesRepository)
 
         viewModel.onQueryChanged("L")
         advanceTimeBy(400)
@@ -131,7 +137,7 @@ class SearchViewModelTest {
     @Test
     fun `onRetry performs search with current query`() = runTest(testDispatcher) {
         coEvery { searchCitiesUseCase("Paris") } returns Result.Success(emptyList())
-        val viewModel = SearchViewModel(searchCitiesUseCase)
+        val viewModel = SearchViewModel(searchCitiesUseCase, favoritesRepository)
 
         viewModel.onQueryChanged("Paris")
         advanceTimeBy(400)
@@ -145,7 +151,7 @@ class SearchViewModelTest {
     @Test
     fun `clearError removes error`() = runTest(testDispatcher) {
         coEvery { searchCitiesUseCase("Test") } returns Result.Error(AppError.Network(message = "Error"))
-        val viewModel = SearchViewModel(searchCitiesUseCase)
+        val viewModel = SearchViewModel(searchCitiesUseCase, favoritesRepository)
 
         viewModel.onQueryChanged("Test")
         advanceTimeBy(400)

@@ -21,6 +21,7 @@ fun SearchRoute(
         onCityClick = onCityClick,
         onRetry = viewModel::onRetry,
         onClearError = viewModel::clearError,
+        onRemoveFavorite = viewModel::removeFavorite,
         modifier = modifier
     )
 }
