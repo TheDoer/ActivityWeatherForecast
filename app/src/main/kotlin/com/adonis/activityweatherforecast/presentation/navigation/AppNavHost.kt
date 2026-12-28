@@ -47,6 +47,7 @@ data class DayDetailDestination(
     val surfingScore: Int,
     val outdoorScore: Int,
     val indoorScore: Int,
+    val selectedActivity: String,
 )
 
 @Composable
@@ -90,7 +91,7 @@ fun AppNavHost(
             ForecastRoute(
                 city = city,
                 onBackClick = { navController.popBackStack() },
-                onDayClick = { day ->
+                onDayClick = { day, selectedActivity ->
                     navController.navigate(
                         DayDetailDestination(
                             cityName = city.admin1?.let { "${city.name}, $it" } ?: "${city.name}, ${city.country}",
@@ -107,7 +108,8 @@ fun AppNavHost(
                             skiingScore = day.getSuitability(ActivityType.SKIING).score,
                             surfingScore = day.getSuitability(ActivityType.SURFING).score,
                             outdoorScore = day.getSuitability(ActivityType.OUTDOOR_SIGHTSEEING).score,
-                            indoorScore = day.getSuitability(ActivityType.INDOOR_SIGHTSEEING).score
+                            indoorScore = day.getSuitability(ActivityType.INDOOR_SIGHTSEEING).score,
+                            selectedActivity = selectedActivity.name
                         )
                     )
                 }
@@ -138,6 +140,7 @@ fun AppNavHost(
             DayDetailScreen(
                 day = day,
                 cityName = destination.cityName,
+                initialActivity = ActivityType.valueOf(destination.selectedActivity),
                 onBackClick = { navController.popBackStack() }
             )
         }

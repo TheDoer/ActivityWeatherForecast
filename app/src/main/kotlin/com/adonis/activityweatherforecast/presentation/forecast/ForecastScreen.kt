@@ -23,18 +23,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.filled.AcUnit
 import androidx.compose.material.icons.filled.Air
 import androidx.compose.material.icons.filled.Cloud
+import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Thermostat
 import androidx.compose.material.icons.filled.WaterDrop
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -43,6 +41,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.derivedStateOf
@@ -57,10 +56,10 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
@@ -207,36 +206,47 @@ private fun ForecastContent(
                             modifier = Modifier.padding(vertical = 8.dp)
                         )
 
-                        uiState.lastUpdated?.let { timestamp ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            val activityName = stringResource(uiState.selectedActivity.labelResId).lowercase()
                             Text(
-                                text = stringResource(R.string.last_updated, timestamp.formatRelativeTime()),
+                                text = if (uiState.goodDaysCount > 0) {
+                                    stringResource(R.string.good_days_summary, uiState.goodDaysCount)
+                                } else {
+                                    stringResource(R.string.no_good_days, activityName)
+                                },
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+
+                            uiState.lastUpdated?.let { timestamp ->
+                                Text(
+                                    text = timestamp.formatRelativeTime(),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+
+                        if (uiState.selectedActivity == ActivityType.SURFING) {
+                            Text(
+                                text = stringResource(R.string.activity_surfing_disclaimer),
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                                 modifier = Modifier.padding(horizontal = 16.dp)
                             )
                             Spacer(modifier = Modifier.height(8.dp))
                         }
 
-                        ForecastSummary(
-                            bestDay = uiState.bestDay,
-                            goodDaysCount = uiState.goodDaysCount,
-                            selectedActivity = uiState.selectedActivity,
-                            modifier = Modifier.padding(horizontal = 16.dp)
-                        )
-
-                        Spacer(modifier = Modifier.height(16.dp))
-
-                        Text(
-                            text = stringResource(R.string.all_days_best_first),
-                            style = MaterialTheme.typography.titleMedium,
-                            modifier = Modifier.padding(horizontal = 16.dp)
-                        )
-
-                        Spacer(modifier = Modifier.height(8.dp))
-
                         DaysList(
                             days = uiState.sortedByActivity,
                             selectedActivity = uiState.selectedActivity,
+                            bestDay = uiState.bestDay,
                             onDayClick = onDayClick,
                             modifier = Modifier.weight(1f)
                         )
@@ -314,12 +324,7 @@ private fun ActivityChip(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val scoreColor = when {
-        bestScore >= 80 -> Color(0xFF4CAF50)
-        bestScore >= 60 -> Color(0xFF8BC34A)
-        bestScore >= 40 -> Color(0xFFFFC107)
-        else -> Color(0xFFFF5722)
-    }
+    val scoreColor = SuitabilityColors.forScore(bestScore)
 
     val activityName = stringResource(activity.labelResId)
     val selectionState = if (isSelected) "Selected" else "Not selected"
@@ -360,106 +365,25 @@ private fun ActivityChip(
     )
 }
 
-@Composable
-private fun ForecastSummary(
-    bestDay: DailyWeather?,
-    goodDaysCount: Int,
-    selectedActivity: ActivityType,
-    modifier: Modifier = Modifier,
-) {
-    Card(
-        modifier = modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.3f)
-        )
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp)
-        ) {
-            bestDay?.let { day ->
-                val suitability = day.getSuitability(selectedActivity)
-                val activityName = stringResource(selectedActivity.labelResId)
-                val ratingLabel = stringResource(suitability.rating.labelResId)
-                val hasNoFavorableDays = goodDaysCount == 0
+private object SuitabilityColors {
+    val Excellent = Color(0xFF2E7D32)
+    val Good = Color(0xFF558B2F)
+    val Fair = Color(0xFFE65100)
+    val Poor = Color(0xFFD32F2F)
+    val BestDay = Color(0xFFFFB300)
 
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Top
-                ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = stringResource(R.string.best_available_day),
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.semantics { heading() }
-                        )
-
-                        Spacer(modifier = Modifier.height(4.dp))
-
-                        Text(
-                            text = "${day.date.formatDayName()}, ${day.date.formatShortDate()}",
-                            style = MaterialTheme.typography.titleMedium,
-                            fontWeight = FontWeight.SemiBold
-                        )
-
-                        Spacer(modifier = Modifier.height(2.dp))
-
-                        Text(
-                            text = stringResource(R.string.conditions_label, ratingLabel),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = getSuitabilityColor(suitability.rating)
-                        )
-
-                        Text(
-                            text = stringResource(R.string.score_out_of, suitability.score),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-
-                    SuitabilityBadge(
-                        suitability = suitability,
-                        size = SuitabilityBadgeSize.Large
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                if (hasNoFavorableDays) {
-                    Text(
-                        text = stringResource(R.string.no_favorable_days, activityName.lowercase()),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                } else {
-                    Text(
-                        text = stringResource(R.string.good_days_summary, goodDaysCount),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-
-                if (selectedActivity == ActivityType.SURFING) {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    Text(
-                        text = stringResource(R.string.activity_surfing_disclaimer),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                    )
-                }
-            }
-        }
+    fun forRating(rating: SuitabilityRating): Color = when (rating) {
+        SuitabilityRating.EXCELLENT -> Excellent
+        SuitabilityRating.GOOD -> Good
+        SuitabilityRating.FAIR -> Fair
+        SuitabilityRating.POOR -> Poor
     }
-}
 
-@Composable
-private fun getSuitabilityColor(rating: SuitabilityRating): Color {
-    return when (rating) {
-        SuitabilityRating.EXCELLENT -> Color(0xFF4CAF50)
-        SuitabilityRating.GOOD -> Color(0xFF8BC34A)
-        SuitabilityRating.FAIR -> Color(0xFFFFC107)
-        SuitabilityRating.POOR -> Color(0xFFFF5722)
+    fun forScore(score: Int): Color = when {
+        score >= 80 -> Excellent
+        score >= 60 -> Good
+        score >= 40 -> Fair
+        else -> Poor
     }
 }
 
@@ -467,13 +391,14 @@ private fun getSuitabilityColor(rating: SuitabilityRating): Color {
 private fun DaysList(
     days: List<DailyWeather>,
     selectedActivity: ActivityType,
+    bestDay: DailyWeather?,
     onDayClick: (DailyWeather) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         items(
             items = days,
@@ -482,23 +407,18 @@ private fun DaysList(
             DayCard(
                 day = day,
                 selectedActivity = selectedActivity,
+                isBestDay = day.date == bestDay?.date,
                 onClick = { onDayClick(day) }
             )
         }
     }
 }
 
-/**
- * Polished DayCard following Airbnb-inspired design:
- * - White surface with subtle layered elevation
- * - 16dp rounded corners
- * - Clickable with ripple and chevron affordance
- * - Clean visual hierarchy with score badge as focal point
- */
 @Composable
 fun DayCard(
     day: DailyWeather,
     selectedActivity: ActivityType,
+    isBestDay: Boolean = false,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -521,7 +441,7 @@ fun DayCard(
         modifier = modifier
             .fillMaxWidth()
             .shadow(
-                elevation = 2.dp,
+                elevation = if (isBestDay) 4.dp else 2.dp,
                 shape = RoundedCornerShape(16.dp),
                 ambientColor = Color.Black.copy(alpha = 0.04f),
                 spotColor = Color.Black.copy(alpha = 0.08f)
@@ -536,37 +456,50 @@ fun DayCard(
         tonalElevation = 0.dp
     ) {
         Column(
-            modifier = Modifier.padding(20.dp)
+            modifier = Modifier.padding(16.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = day.date.formatDayName(),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = day.date.formatShortDate(),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    if (isBestDay) {
+                        Icon(
+                            imageVector = Icons.Default.EmojiEvents,
+                            contentDescription = stringResource(R.string.best_day),
+                            tint = SuitabilityColors.BestDay,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    Column {
+                        Text(
+                            text = day.date.formatDayName(),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = day.date.formatShortDate(),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
                         text = ratingLabel,
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Medium,
-                        color = getSuitabilityColor(suitability.rating)
+                        color = SuitabilityColors.forRating(suitability.rating)
                     )
 
                     SuitabilityBadge(
@@ -577,13 +510,13 @@ fun DayCard(
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                        modifier = Modifier.size(24.dp)
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                        modifier = Modifier.size(20.dp)
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
             Text(
                 text = reasonText,
@@ -591,17 +524,11 @@ fun DayCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
-            HorizontalDivider(
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
-                thickness = 1.dp
-            )
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            WeatherDetailsRow(
+            ActivityMetricsRow(
                 day = day,
+                selectedActivity = selectedActivity,
                 modifier = Modifier.fillMaxWidth()
             )
         }
@@ -610,8 +537,6 @@ fun DayCard(
 
 @Composable
 private fun getReasonText(day: DailyWeather, activityType: ActivityType): String {
-    val tempAvg = (day.temperatureMax + day.temperatureMin) / 2
-
     return when (activityType) {
         ActivityType.SKIING -> {
             when {
@@ -634,11 +559,11 @@ private fun getReasonText(day: DailyWeather, activityType: ActivityType): String
         }
         ActivityType.OUTDOOR_SIGHTSEEING -> {
             when {
-                tempAvg in 18.0..26.0 && day.precipitationProbability < 20 -> stringResource(R.string.reason_outdoor_ideal)
+                day.temperatureAvg in 18.0..26.0 && day.precipitationProbability < 20 -> stringResource(R.string.reason_outdoor_ideal)
                 day.precipitationProbability >= 50 -> stringResource(R.string.reason_outdoor_rain_likely)
                 day.windSpeedMax >= 30 -> stringResource(R.string.reason_outdoor_windy)
-                tempAvg > 30 -> stringResource(R.string.reason_outdoor_hot)
-                tempAvg < 10 -> stringResource(R.string.reason_outdoor_cold)
+                day.temperatureAvg > 30 -> stringResource(R.string.reason_outdoor_hot)
+                day.temperatureAvg < 10 -> stringResource(R.string.reason_outdoor_cold)
                 else -> stringResource(R.string.reason_outdoor_mixed)
             }
         }
@@ -663,12 +588,7 @@ fun SuitabilityBadge(
     size: SuitabilityBadgeSize,
     modifier: Modifier = Modifier,
 ) {
-    val backgroundColor = when (suitability.rating) {
-        SuitabilityRating.EXCELLENT -> Color(0xFF4CAF50)
-        SuitabilityRating.GOOD -> Color(0xFF8BC34A)
-        SuitabilityRating.FAIR -> Color(0xFFFFC107)
-        SuitabilityRating.POOR -> Color(0xFFFF5722)
-    }
+    val backgroundColor = SuitabilityColors.forRating(suitability.rating)
 
     val badgeSize = when (size) {
         SuitabilityBadgeSize.Medium -> 48.dp
@@ -705,43 +625,86 @@ fun SuitabilityBadge(
 }
 
 @Composable
-private fun WeatherDetailsRow(
+private fun ActivityMetricsRow(
     day: DailyWeather,
+    selectedActivity: ActivityType,
     modifier: Modifier = Modifier,
 ) {
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.SpaceEvenly
+        horizontalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        WeatherDetailItem(
-            icon = Icons.Default.Thermostat,
-            value = day.temperatureMax.formatTemperatureRange(day.temperatureMin),
-            label = stringResource(R.string.temperature)
-        )
-
-        WeatherDetailItem(
-            icon = Icons.Default.Air,
-            value = day.windSpeedMax.formatWindSpeed(),
-            label = stringResource(R.string.wind)
-        )
-
-        WeatherDetailItem(
-            icon = Icons.Default.WaterDrop,
-            value = day.precipitationProbability.formatPrecipitationChance(),
-            label = stringResource(R.string.rain)
-        )
-
-        WeatherDetailItem(
-            icon = Icons.Default.Cloud,
-            value = "${day.cloudCoverAvg}%",
-            label = stringResource(R.string.cloud)
-        )
+        when (selectedActivity) {
+            ActivityType.SKIING -> {
+                WeatherDetailItem(
+                    icon = Icons.Default.AcUnit,
+                    value = "${day.snowfallSum.toInt()}cm",
+                    label = stringResource(R.string.snowfall)
+                )
+                WeatherDetailItem(
+                    icon = Icons.Default.Thermostat,
+                    value = day.temperatureMax.formatTemperatureRange(day.temperatureMin),
+                    label = stringResource(R.string.temperature)
+                )
+                WeatherDetailItem(
+                    icon = Icons.Default.Air,
+                    value = day.windSpeedMax.formatWindSpeed(),
+                    label = stringResource(R.string.wind)
+                )
+            }
+            ActivityType.SURFING -> {
+                WeatherDetailItem(
+                    icon = Icons.Default.Air,
+                    value = day.windSpeedMax.formatWindSpeed(),
+                    label = stringResource(R.string.wind)
+                )
+                WeatherDetailItem(
+                    icon = Icons.Default.Thermostat,
+                    value = day.temperatureMax.formatTemperatureRange(day.temperatureMin),
+                    label = stringResource(R.string.temperature)
+                )
+                WeatherDetailItem(
+                    icon = Icons.Default.WaterDrop,
+                    value = day.precipitationProbability.formatPrecipitationChance(),
+                    label = stringResource(R.string.rain)
+                )
+            }
+            ActivityType.OUTDOOR_SIGHTSEEING -> {
+                WeatherDetailItem(
+                    icon = Icons.Default.Thermostat,
+                    value = day.temperatureMax.formatTemperatureRange(day.temperatureMin),
+                    label = stringResource(R.string.temperature)
+                )
+                WeatherDetailItem(
+                    icon = Icons.Default.WaterDrop,
+                    value = day.precipitationProbability.formatPrecipitationChance(),
+                    label = stringResource(R.string.rain)
+                )
+                WeatherDetailItem(
+                    icon = Icons.Default.Cloud,
+                    value = "${day.cloudCoverAvg}%",
+                    label = stringResource(R.string.cloud)
+                )
+            }
+            ActivityType.INDOOR_SIGHTSEEING -> {
+                WeatherDetailItem(
+                    icon = Icons.Default.WaterDrop,
+                    value = day.precipitationProbability.formatPrecipitationChance(),
+                    label = stringResource(R.string.rain)
+                )
+                WeatherDetailItem(
+                    icon = Icons.Default.Cloud,
+                    value = "${day.cloudCoverAvg}%",
+                    label = stringResource(R.string.cloud)
+                )
+            }
+        }
     }
 }
 
 @Composable
 private fun WeatherDetailItem(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    icon: ImageVector,
     value: String,
     label: String,
     modifier: Modifier = Modifier,
@@ -777,7 +740,6 @@ private fun WeatherDetailItem(
     }
 }
 
-// Preview data
 private val previewCity = City(
     id = 2643743,
     name = "London",
