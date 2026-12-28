@@ -20,12 +20,21 @@ sealed class Result<out T> {
     data class Success<T>(val data: T) : Result<T>()
 
     /**
-     * Represents a failed operation with an error message and optional exception.
+     * Represents a failed operation with a typed error.
      */
     data class Error(
-        val message: String,
-        val exception: Throwable? = null,
-    ) : Result<Nothing>()
+        val error: AppError,
+    ) : Result<Nothing>() {
+        /**
+         * Convenience property for backward compatibility.
+         */
+        val message: String get() = error.message
+        
+        /**
+         * Convenience property for backward compatibility.
+         */
+        val exception: Throwable? get() = error.cause
+    }
 
     /**
      * Returns true if this is a Success result.
@@ -115,19 +124,31 @@ sealed class Result<out T> {
         fun <T> success(data: T): Result<T> = Success(data)
 
         /**
-         * Creates an Error result.
+         * Creates an Error result from an AppError.
          */
-        fun error(message: String, exception: Throwable? = null): Result<Nothing> =
-            Error(message, exception)
+        fun error(appError: AppError): Result<Nothing> = Error(appError)
 
         /**
-         * Wraps a suspending block in a Result, catching any exceptions.
+         * Creates an Error result from a message (convenience for simple cases).
+         */
+        fun error(message: String, exception: Throwable? = null): Result<Nothing> =
+            Error(AppError.Unknown(message, exception))
+
+        /**
+         * Creates an Error result from an exception, automatically mapping to AppError type.
+         */
+        fun fromException(exception: Throwable): Result<Nothing> =
+            Error(AppError.from(exception))
+
+        /**
+         * Wraps a suspending block in a Result, catching any exceptions
+         * and mapping them to typed AppError.
          */
         inline fun <T> runCatching(block: () -> T): Result<T> {
             return try {
                 Success(block())
             } catch (e: Exception) {
-                Error(e.message ?: "Unknown error", e)
+                Error(AppError.from(e))
             }
         }
     }

@@ -2,6 +2,7 @@ package com.adonis.activityweatherforecast.domain.usecase
 
 import com.adonis.activityweatherforecast.domain.model.ActivitySuitability
 import com.adonis.activityweatherforecast.domain.model.ActivityType
+import com.adonis.activityweatherforecast.domain.model.AppError
 import com.adonis.activityweatherforecast.domain.model.City
 import com.adonis.activityweatherforecast.domain.model.DailyWeather
 import com.adonis.activityweatherforecast.domain.model.Forecast
@@ -74,12 +75,13 @@ class GetForecastUseCaseTest {
 
     @Test
     fun `invoke propagates repository error`() = runTest {
-        coEvery { forecastRepository.getForecast(testCity) } returns Result.Error("API error")
+        val error = AppError.Network(message = "API error")
+        coEvery { forecastRepository.getForecast(testCity) } returns Result.Error(error)
 
         val result = useCase(testCity)
 
         assertTrue(result is Result.Error)
-        assertEquals("API error", (result as Result.Error).message)
+        assertEquals(error, (result as Result.Error).error)
     }
 
     @Test

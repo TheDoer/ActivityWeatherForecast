@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.dp
 import com.adonis.activityweatherforecast.R
 import com.adonis.activityweatherforecast.domain.model.ActivitySuitability
 import com.adonis.activityweatherforecast.domain.model.ActivityType
+import com.adonis.activityweatherforecast.domain.model.AppError
 import com.adonis.activityweatherforecast.domain.model.City
 import com.adonis.activityweatherforecast.domain.model.DailyWeather
 import com.adonis.activityweatherforecast.domain.model.SuitabilityRating
@@ -143,10 +144,9 @@ private fun ForecastContent(
                 LoadingView()
             }
 
-            uiState.errorMessage != null -> {
+            uiState.error != null -> {
                 ErrorView(
-                    title = stringResource(R.string.error_generic),
-                    message = uiState.errorMessage,
+                    error = uiState.error,
                     onRetry = onRetry
                 )
             }
@@ -733,7 +733,7 @@ class ForecastUiStatePreviewProvider : PreviewParameterProvider<ForecastUiState>
         ),
         ForecastUiState(
             city = previewCity,
-            errorMessage = "Failed to load forecast. Please check your connection."
+            error = AppError.Network(message = "Failed to load forecast. Please check your connection.")
         )
     )
 }

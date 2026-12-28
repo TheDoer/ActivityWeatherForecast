@@ -68,7 +68,8 @@ class CityRepositoryImplTest {
         val result = repository.searchCities("test")
 
         assertTrue(result is Result.Error)
-        assertEquals("Network error", (result as Result.Error).message)
+        // IOException is mapped to Network error with standard message
+        assertEquals("Network error. Check your connection.", (result as Result.Error).message)
     }
 
     @Test
@@ -78,6 +79,7 @@ class CityRepositoryImplTest {
         val result = repository.searchCities("test")
 
         assertTrue(result is Result.Error)
-        assertEquals("Failed to search cities", (result as Result.Error).message)
+        // RuntimeException with no message maps to Unknown error
+        assertEquals("An unexpected error occurred", (result as Result.Error).message)
     }
 }

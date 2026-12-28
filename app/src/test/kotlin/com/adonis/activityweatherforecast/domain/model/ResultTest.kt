@@ -6,6 +6,8 @@ import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.assertThrows
+import java.io.IOException
+import java.net.UnknownHostException
 
 class ResultTest {
 
@@ -19,14 +21,14 @@ class ResultTest {
     }
 
     @Test
-    fun `Error contains message and exception`() {
-        val exception = RuntimeException("test")
-        val result = Result.Error("error message", exception)
+    fun `Error contains AppError`() {
+        val error = AppError.Network(message = "Connection failed")
+        val result = Result.Error(error)
 
         assertFalse(result.isSuccess)
         assertTrue(result.isError)
-        assertEquals("error message", result.message)
-        assertEquals(exception, result.exception)
+        assertEquals(error, result.error)
+        assertEquals("Connection failed", result.error.message)
     }
 
     @Test
@@ -37,7 +39,7 @@ class ResultTest {
 
     @Test
     fun `getOrNull returns null for Error`() {
-        val result: Result<String> = Result.Error("error")
+        val result: Result<String> = Result.Error(AppError.Unknown())
         assertNull(result.getOrNull())
     }
 
@@ -49,7 +51,7 @@ class ResultTest {
 
     @Test
     fun `getOrDefault returns default for Error`() {
-        val result: Result<String> = Result.Error("error")
+        val result: Result<String> = Result.Error(AppError.Unknown())
         assertEquals("default", result.getOrDefault("default"))
     }
 
@@ -60,17 +62,17 @@ class ResultTest {
     }
 
     @Test
-    fun `getOrThrow throws exception for Error with exception`() {
-        val exception = RuntimeException("test error")
-        val result: Result<String> = Result.Error("error", exception)
+    fun `getOrThrow throws exception for Error with cause`() {
+        val cause = RuntimeException("test error")
+        val result: Result<String> = Result.Error(AppError.Unknown(message = "error", cause = cause))
 
         val thrown = assertThrows<RuntimeException> { result.getOrThrow() }
-        assertEquals(exception, thrown)
+        assertEquals(cause, thrown)
     }
 
     @Test
-    fun `getOrThrow throws IllegalStateException for Error without exception`() {
-        val result: Result<String> = Result.Error("error message")
+    fun `getOrThrow throws IllegalStateException for Error without cause`() {
+        val result: Result<String> = Result.Error(AppError.Unknown(message = "error message"))
 
         val thrown = assertThrows<IllegalStateException> { result.getOrThrow() }
         assertEquals("error message", thrown.message)
@@ -86,11 +88,12 @@ class ResultTest {
 
     @Test
     fun `map passes through Error unchanged`() {
-        val result: Result<Int> = Result.Error("error")
+        val error = AppError.Network()
+        val result: Result<Int> = Result.Error(error)
         val mapped = result.map { it * 2 }
 
         assertTrue(mapped is Result.Error)
-        assertEquals("error", (mapped as Result.Error).message)
+        assertEquals(error, (mapped as Result.Error).error)
     }
 
     @Test
@@ -103,20 +106,22 @@ class ResultTest {
 
     @Test
     fun `flatMap propagates inner Error`() {
+        val error = AppError.Server(code = 500)
         val result: Result<Int> = Result.Success(5)
-        val chained = result.flatMap { Result.Error("inner error") }
+        val chained = result.flatMap { Result.Error(error) }
 
         assertTrue(chained is Result.Error)
-        assertEquals("inner error", (chained as Result.Error).message)
+        assertEquals(error, (chained as Result.Error).error)
     }
 
     @Test
     fun `flatMap passes through outer Error`() {
-        val result: Result<Int> = Result.Error("outer error")
+        val error = AppError.Client(code = 404, message = "Not found")
+        val result: Result<Int> = Result.Error(error)
         val chained = result.flatMap { Result.Success(it * 2) }
 
         assertTrue(chained is Result.Error)
-        assertEquals("outer error", (chained as Result.Error).message)
+        assertEquals(error, (chained as Result.Error).error)
     }
 
     @Test
@@ -132,7 +137,7 @@ class ResultTest {
     @Test
     fun `onSuccess does not execute action for Error`() {
         var executed = false
-        val result: Result<String> = Result.Error("error")
+        val result: Result<String> = Result.Error(AppError.Unknown())
 
         result.onSuccess { executed = true }
 
@@ -141,12 +146,14 @@ class ResultTest {
 
     @Test
     fun `onError executes action for Error`() {
-        var capturedMessage: String? = null
-        val result: Result<String> = Result.Error("error message")
+        var capturedError: AppError? = null
+        val error = AppError.Network(message = "error message")
+        val result: Result<String> = Result.Error(error)
 
-        result.onError { capturedMessage = it.message }
+        result.onError { capturedError = it.error }
 
-        assertEquals("error message", capturedMessage)
+        assertEquals(error, capturedError)
+        assertEquals("error message", capturedError?.message)
     }
 
     @Test
@@ -172,7 +179,24 @@ class ResultTest {
         val result = Result.runCatching<String> { throw RuntimeException("test error") }
 
         assertTrue(result is Result.Error)
-        assertEquals("test error", (result as Result.Error).message)
+        assertTrue((result as Result.Error).error is AppError.Unknown)
+        assertEquals("test error", result.message)
+    }
+
+    @Test
+    fun `fromException maps IOException to Network error`() {
+        val result = Result.fromException(IOException("network error"))
+
+        assertTrue(result is Result.Error)
+        assertTrue((result as Result.Error).error is AppError.Network)
+    }
+
+    @Test
+    fun `fromException maps UnknownHostException to Network error`() {
+        val result = Result.fromException(UnknownHostException("no host"))
+
+        assertTrue(result is Result.Error)
+        assertTrue((result as Result.Error).error is AppError.Network)
     }
 
     @Test
@@ -184,14 +208,22 @@ class ResultTest {
     }
 
     @Test
-    fun `companion error creates Error`() {
-        val result = Result.error("message")
+    fun `companion error creates Error from AppError`() {
+        val error = AppError.Server(code = 503)
+        val result = Result.error(error)
 
         assertTrue(result is Result.Error)
-        assertEquals("message", (result as Result.Error).message)
+        assertEquals(error, (result as Result.Error).error)
     }
-}
 
+    @Test
+    fun `companion error creates Error from string message`() {
+        val result = Result.error("something failed")
+
+        assertTrue(result is Result.Error)
+        assertTrue((result as Result.Error).error is AppError.Unknown)
+        assertEquals("something failed", result.message)
+    }
 
     @Test
     fun `fold returns onSuccess result for Success`() {
@@ -205,10 +237,11 @@ class ResultTest {
 
     @Test
     fun `fold returns onError result for Error`() {
-        val result: Result<Int> = Result.Error("something failed")
+        val result: Result<Int> = Result.Error(AppError.Unknown(message = "something failed"))
         val folded = result.fold(
             onSuccess = { "Value: $it" },
             onError = { "Error: ${it.message}" }
         )
         assertEquals("Error: something failed", folded)
     }
+}

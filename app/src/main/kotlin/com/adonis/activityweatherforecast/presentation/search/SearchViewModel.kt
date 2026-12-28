@@ -43,7 +43,7 @@ class SearchViewModel @Inject constructor(
     }
 
     fun onQueryChanged(query: String) {
-        _uiState.update { it.copy(query = query, errorMessage = null) }
+        _uiState.update { it.copy(query = query, error = null) }
         searchQueryFlow.tryEmit(query)
     }
 
@@ -61,7 +61,7 @@ class SearchViewModel @Inject constructor(
     }
 
     fun clearError() {
-        _uiState.update { it.copy(errorMessage = null) }
+        _uiState.update { it.copy(error = null) }
     }
 
     private suspend fun performSearch(query: String) {
@@ -70,7 +70,7 @@ class SearchViewModel @Inject constructor(
             return
         }
 
-        _uiState.update { it.copy(isLoading = true, errorMessage = null) }
+        _uiState.update { it.copy(isLoading = true, error = null) }
 
         when (val result = searchCitiesUseCase(query)) {
             is Result.Success -> {
@@ -80,7 +80,7 @@ class SearchViewModel @Inject constructor(
             }
             is Result.Error -> {
                 _uiState.update {
-                    it.copy(errorMessage = result.message, isLoading = false)
+                    it.copy(error = result.error, isLoading = false)
                 }
             }
         }

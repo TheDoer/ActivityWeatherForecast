@@ -2,6 +2,7 @@ package com.adonis.activityweatherforecast.data.repository
 
 import com.adonis.activityweatherforecast.data.api.ForecastApi
 import com.adonis.activityweatherforecast.data.mapper.toDomain
+import com.adonis.activityweatherforecast.domain.model.AppError
 import com.adonis.activityweatherforecast.domain.model.City
 import com.adonis.activityweatherforecast.domain.model.Forecast
 import com.adonis.activityweatherforecast.domain.model.Result
@@ -21,10 +22,7 @@ class ForecastRepositoryImpl @Inject constructor(
             val forecast = response.toDomain(city)
             Result.Success(forecast)
         } catch (e: Exception) {
-            Result.Error(
-                message = e.message ?: "Failed to get forecast",
-                exception = e,
-            )
+            Result.fromException(e)
         }
     }
 }

@@ -2,6 +2,7 @@ package com.adonis.activityweatherforecast.data.repository
 
 import com.adonis.activityweatherforecast.data.api.GeocodingApi
 import com.adonis.activityweatherforecast.data.mapper.toDomain
+import com.adonis.activityweatherforecast.domain.model.AppError
 import com.adonis.activityweatherforecast.domain.model.City
 import com.adonis.activityweatherforecast.domain.model.Result
 import com.adonis.activityweatherforecast.domain.repository.CityRepository
@@ -17,10 +18,7 @@ class CityRepositoryImpl @Inject constructor(
             val cities = response.results?.toDomain() ?: emptyList()
             Result.Success(cities)
         } catch (e: Exception) {
-            Result.Error(
-                message = e.message ?: "Failed to search cities",
-                exception = e,
-            )
+            Result.fromException(e)
         }
     }
 }
