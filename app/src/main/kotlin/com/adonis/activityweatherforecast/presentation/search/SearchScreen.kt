@@ -68,7 +68,6 @@ fun SearchScreen(
     onQueryChanged: (String) -> Unit,
     onCityClick: (City) -> Unit,
     onRetry: () -> Unit,
-    onClearError: () -> Unit,
     onRemoveFavorite: (Long) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -487,7 +486,6 @@ private fun SearchScreenPreview(
             onQueryChanged = {},
             onCityClick = {},
             onRetry = {},
-            onClearError = {},
             onRemoveFavorite = {}
         )
     }

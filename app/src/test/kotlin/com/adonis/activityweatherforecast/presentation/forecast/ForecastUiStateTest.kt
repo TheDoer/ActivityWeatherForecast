@@ -42,21 +42,21 @@ class ForecastUiStateTest {
     )
 
     @Test
-    fun `sortedByActivity returns days sorted by selected activity score descending`() {
+    fun `sortedByActivity returns days sorted by date in chronological order`() {
         val day1 = createDailyWeather(LocalDate(2024, 1, 15), outdoorScore = 60)
         val day2 = createDailyWeather(LocalDate(2024, 1, 16), outdoorScore = 90)
         val day3 = createDailyWeather(LocalDate(2024, 1, 17), outdoorScore = 75)
 
         val state = ForecastUiState(
             city = testCity,
-            dailyWeather = listOf(day1, day2, day3),
+            dailyWeather = listOf(day2, day3, day1), // out of order input
             selectedActivity = ActivityType.OUTDOOR_SIGHTSEEING
         )
 
         val sorted = state.sortedByActivity
-        assertEquals(90, sorted[0].getSuitability(ActivityType.OUTDOOR_SIGHTSEEING).score)
-        assertEquals(75, sorted[1].getSuitability(ActivityType.OUTDOOR_SIGHTSEEING).score)
-        assertEquals(60, sorted[2].getSuitability(ActivityType.OUTDOOR_SIGHTSEEING).score)
+        assertEquals(LocalDate(2024, 1, 15), sorted[0].date)
+        assertEquals(LocalDate(2024, 1, 16), sorted[1].date)
+        assertEquals(LocalDate(2024, 1, 17), sorted[2].date)
     }
 
     @Test

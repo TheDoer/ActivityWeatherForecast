@@ -17,10 +17,10 @@ data class ForecastUiState(
     val lastUpdated: Instant? = null,
 ) {
     val sortedByActivity: List<DailyWeather>
-        get() = dailyWeather.sortedByDescending { it.getSuitability(selectedActivity).score }
+        get() = dailyWeather.sortedBy { it.date }
 
     val bestDay: DailyWeather?
-        get() = sortedByActivity.firstOrNull()
+        get() = dailyWeather.maxByOrNull { it.getSuitability(selectedActivity).score }
 
     val goodDaysCount: Int
         get() = dailyWeather.count { it.isGoodFor(selectedActivity) }
