@@ -83,3 +83,6 @@ lint/tmp/
 
 # Internal planning docs (not committed)
 docs/
+
+# AI tooling
+.kiro/

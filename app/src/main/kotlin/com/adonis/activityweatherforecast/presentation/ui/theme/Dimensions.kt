@@ -19,6 +19,7 @@ object Dimensions {
     val IconS = 20.dp
     val IconM = 24.dp
     val IconL = 32.dp
+    val IconXL = 40.dp
     val IconXXL = 64.dp
 
     // Badges
@@ -29,4 +30,12 @@ object Dimensions {
     // Components
     val ChipHeight = 44.dp
     val FadeEdgeWidth = 32.dp
+
+    // Cards
+    val ShowcaseCardWidth = 160.dp
+    val ShowcaseCardHeight = 200.dp
+    val CardCornerRadius = 20.dp
+
+    // Large illustrations
+    val ScoreRingSize = 180.dp
 }
