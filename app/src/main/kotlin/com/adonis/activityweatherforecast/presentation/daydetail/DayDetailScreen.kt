@@ -78,6 +78,7 @@ import com.adonis.activityweatherforecast.R
 import com.adonis.activityweatherforecast.domain.model.ActivitySuitability
 import com.adonis.activityweatherforecast.domain.model.ActivityType
 import com.adonis.activityweatherforecast.domain.model.DailyWeather
+import com.adonis.activityweatherforecast.domain.model.SuitabilityCalculator
 import com.adonis.activityweatherforecast.domain.model.SuitabilityRating
 import com.adonis.activityweatherforecast.presentation.ui.theme.ActivityWeatherForecastTheme
 import com.adonis.activityweatherforecast.presentation.ui.theme.CloudTileBackground
@@ -1032,11 +1033,14 @@ private val previewDay = DailyWeather(
     cloudCoverAvg = 30,
     snowfallSum = 0.0,
     weatherCode = 1,
-    suitabilityScores = mapOf(
-        ActivityType.SKIING to ActivitySuitability(ActivityType.SKIING, 15),
-        ActivityType.SURFING to ActivitySuitability(ActivityType.SURFING, 72),
-        ActivityType.OUTDOOR_SIGHTSEEING to ActivitySuitability(ActivityType.OUTDOOR_SIGHTSEEING, 88),
-        ActivityType.INDOOR_SIGHTSEEING to ActivitySuitability(ActivityType.INDOOR_SIGHTSEEING, 35)
+    suitabilityScores = SuitabilityCalculator.calculateScores(
+        temperatureMax = 28.0,
+        temperatureMin = 18.0,
+        precipitationProbability = 20,
+        windSpeedMax = 15.0,
+        uvIndexMax = 7.0,
+        cloudCoverAvg = 30,
+        snowfallSum = 0.0
     )
 )
 
