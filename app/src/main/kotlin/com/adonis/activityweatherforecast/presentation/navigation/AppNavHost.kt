@@ -11,7 +11,7 @@ import com.adonis.activityweatherforecast.domain.model.ActivitySuitability
 import com.adonis.activityweatherforecast.domain.model.ActivityType
 import com.adonis.activityweatherforecast.domain.model.City
 import com.adonis.activityweatherforecast.domain.model.DailyWeather
-import com.adonis.activityweatherforecast.presentation.daydetail.DayDetailScreen
+import com.adonis.activityweatherforecast.presentation.daydetail.DayDetailRoute
 import com.adonis.activityweatherforecast.presentation.forecast.ForecastRoute
 import com.adonis.activityweatherforecast.presentation.search.SearchRoute
 import kotlinx.datetime.LocalDate
@@ -32,7 +32,13 @@ data class ForecastDestination(
 
 @Serializable
 data class DayDetailDestination(
+    val cityId: Long,
     val cityName: String,
+    val cityCountry: String,
+    val cityAdmin1: String?,
+    val cityLatitude: Double,
+    val cityLongitude: Double,
+    val isFavorite: Boolean,
     val date: String,
     val temperatureMax: Double,
     val temperatureMin: Double,
@@ -91,10 +97,16 @@ fun AppNavHost(
             ForecastRoute(
                 city = city,
                 onBackClick = { navController.popBackStack() },
-                onDayClick = { day, selectedActivity ->
+                onDayClick = { day, selectedActivity, isFavorite ->
                     navController.navigate(
                         DayDetailDestination(
-                            cityName = city.admin1?.let { "${city.name}, $it" } ?: "${city.name}, ${city.country}",
+                            cityId = city.id,
+                            cityName = city.name,
+                            cityCountry = city.country,
+                            cityAdmin1 = city.admin1,
+                            cityLatitude = city.latitude,
+                            cityLongitude = city.longitude,
+                            isFavorite = isFavorite,
                             date = day.date.toString(),
                             temperatureMax = day.temperatureMax,
                             temperatureMin = day.temperatureMin,
@@ -118,6 +130,14 @@ fun AppNavHost(
 
         composable<DayDetailDestination> { backStackEntry ->
             val destination = backStackEntry.toRoute<DayDetailDestination>()
+            val city = City(
+                id = destination.cityId,
+                name = destination.cityName,
+                country = destination.cityCountry,
+                admin1 = destination.cityAdmin1,
+                latitude = destination.cityLatitude,
+                longitude = destination.cityLongitude
+            )
             val day = DailyWeather(
                 date = LocalDate.parse(destination.date),
                 temperatureMax = destination.temperatureMax,
@@ -137,10 +157,11 @@ fun AppNavHost(
                 )
             )
 
-            DayDetailScreen(
+            DayDetailRoute(
                 day = day,
-                cityName = destination.cityName,
+                city = city,
                 initialActivity = ActivityType.valueOf(destination.selectedActivity),
+                initialFavorite = destination.isFavorite,
                 onBackClick = { navController.popBackStack() }
             )
         }
