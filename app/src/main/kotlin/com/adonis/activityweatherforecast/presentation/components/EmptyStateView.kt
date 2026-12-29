@@ -34,16 +34,16 @@ fun EmptyStateView(
         verticalArrangement = Arrangement.Center,
         modifier = modifier
             .fillMaxSize()
-            .padding(Dimensions.XLarge)
+            .padding(Dimensions.SpaceXXL)
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            modifier = Modifier.size(Dimensions.IconXXLarge),
+            modifier = Modifier.size(Dimensions.IconXXL),
             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
         )
 
-        Spacer(modifier = Modifier.height(Dimensions.Default))
+        Spacer(modifier = Modifier.height(Dimensions.SpaceL))
 
         Text(
             text = message,

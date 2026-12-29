@@ -65,17 +65,17 @@ private fun ErrorViewContent(
         verticalArrangement = Arrangement.Center,
         modifier = modifier
             .fillMaxSize()
-            .padding(Dimensions.XLarge)
+            .padding(Dimensions.SpaceXXL)
             .semantics { contentDescription = accessibilityLabel }
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            modifier = Modifier.size(Dimensions.IconXXLarge),
+            modifier = Modifier.size(Dimensions.IconXXL),
             tint = MaterialTheme.colorScheme.error
         )
         
-        Spacer(modifier = Modifier.height(Dimensions.XLarge))
+        Spacer(modifier = Modifier.height(Dimensions.SpaceXXL))
         
         Text(
             text = title,
@@ -84,7 +84,7 @@ private fun ErrorViewContent(
             modifier = Modifier.fillMaxWidth()
         )
         
-        Spacer(modifier = Modifier.height(Dimensions.Small))
+        Spacer(modifier = Modifier.height(Dimensions.SpaceS))
         
         Text(
             text = message,
@@ -95,7 +95,7 @@ private fun ErrorViewContent(
         )
         
         if (showRetry && onRetry != null) {
-            Spacer(modifier = Modifier.height(Dimensions.XLarge))
+            Spacer(modifier = Modifier.height(Dimensions.SpaceXXL))
             
             OutlinedButton(
                 onClick = onRetry,

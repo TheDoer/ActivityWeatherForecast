@@ -84,7 +84,7 @@ fun SearchScreen(
                 query = uiState.query,
                 onQueryChanged = onQueryChanged,
                 isLoading = uiState.isLoading,
-                modifier = Modifier.padding(Dimensions.Default)
+                modifier = Modifier.padding(Dimensions.SpaceL)
             )
 
             SearchContent(
@@ -115,7 +115,7 @@ private fun SearchHeader(
             modifier = Modifier.semantics { heading() }
         )
 
-        Spacer(modifier = Modifier.height(Dimensions.XSmall))
+        Spacer(modifier = Modifier.height(Dimensions.SpaceXS))
 
         Text(
             text = stringResource(R.string.search_subtitle),
@@ -123,7 +123,7 @@ private fun SearchHeader(
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
-        Spacer(modifier = Modifier.height(Dimensions.Default))
+        Spacer(modifier = Modifier.height(Dimensions.SpaceL))
 
         OutlinedTextField(
             value = query,
@@ -142,12 +142,12 @@ private fun SearchHeader(
                 if (isLoading) {
                     CircularProgressIndicator(
                         modifier = Modifier
-                            .size(Dimensions.IconMedium)
+                            .size(Dimensions.IconM)
                             .semantics {
                                 contentDescription = "Loading search results"
                                 liveRegion = LiveRegionMode.Polite
                             },
-                        strokeWidth = Dimensions.StrokeWidth
+                        strokeWidth = Dimensions.SpaceXXS
                     )
                 } else if (query.isNotEmpty()) {
                     IconButton(onClick = { onQueryChanged("") }) {
@@ -217,15 +217,15 @@ private fun FavoritesList(
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = Dimensions.Default, vertical = Dimensions.Small),
-        verticalArrangement = Arrangement.spacedBy(Dimensions.Small)
+        contentPadding = PaddingValues(horizontal = Dimensions.SpaceL, vertical = Dimensions.SpaceS),
+        verticalArrangement = Arrangement.spacedBy(Dimensions.SpaceS)
     ) {
         item {
             Text(
                 text = stringResource(R.string.favorites),
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(bottom = Dimensions.Small)
+                modifier = Modifier.padding(bottom = Dimensions.SpaceS)
             )
         }
         items(
@@ -273,20 +273,20 @@ private fun FavoriteItem(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(Dimensions.Default),
+                .padding(Dimensions.SpaceL),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
                 imageVector = Icons.Default.Favorite,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(Dimensions.IconMedium)
+                modifier = Modifier.size(Dimensions.IconM)
             )
 
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(start = Dimensions.Medium)
+                    .padding(start = Dimensions.SpaceM)
             ) {
                 Text(
                     text = city.name,
@@ -307,7 +307,7 @@ private fun FavoriteItem(
             IconButton(
                 onClick = onRemove,
                 modifier = Modifier
-                    .size(Dimensions.IconLarge)
+                    .size(Dimensions.IconL)
                     .clearAndSetSemantics {
                         contentDescription = "Remove ${city.name} from favorites"
                     }
@@ -330,8 +330,8 @@ private fun CityList(
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = Dimensions.Default, vertical = Dimensions.Small),
-        verticalArrangement = Arrangement.spacedBy(Dimensions.Small)
+        contentPadding = PaddingValues(horizontal = Dimensions.SpaceL, vertical = Dimensions.SpaceS),
+        verticalArrangement = Arrangement.spacedBy(Dimensions.SpaceS)
     ) {
         items(
             items = cities,
@@ -376,20 +376,20 @@ private fun CityItem(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(Dimensions.Default),
+                .padding(Dimensions.SpaceL),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
                 imageVector = Icons.Default.LocationOn,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.size(Dimensions.IconMedium)
+                modifier = Modifier.size(Dimensions.IconM)
             )
 
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .padding(start = Dimensions.Medium)
+                    .padding(start = Dimensions.SpaceM)
             ) {
                 Text(
                     text = city.name,
@@ -411,7 +411,7 @@ private fun CityItem(
                 imageVector = Icons.Default.ChevronRight,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(Dimensions.IconSmall)
+                modifier = Modifier.size(Dimensions.IconS)
             )
         }
     }
@@ -426,16 +426,16 @@ private fun SearchPrompt(
         verticalArrangement = Arrangement.Center,
         modifier = modifier
             .fillMaxSize()
-            .padding(Dimensions.XLarge)
+            .padding(Dimensions.SpaceXXL)
     ) {
         Icon(
             imageVector = Icons.Default.Search,
             contentDescription = null,
-            modifier = Modifier.size(Dimensions.IconXXLarge),
+            modifier = Modifier.size(Dimensions.IconXXL),
             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
         )
 
-        Spacer(modifier = Modifier.height(Dimensions.Default))
+        Spacer(modifier = Modifier.height(Dimensions.SpaceL))
 
         Text(
             text = stringResource(R.string.search_prompt),

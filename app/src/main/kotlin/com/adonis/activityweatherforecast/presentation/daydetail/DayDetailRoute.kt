@@ -1,0 +1,40 @@
+package com.adonis.activityweatherforecast.presentation.daydetail
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.adonis.activityweatherforecast.domain.model.ActivityType
+import com.adonis.activityweatherforecast.domain.model.City
+import com.adonis.activityweatherforecast.domain.model.DailyWeather
+
+@Composable
+fun DayDetailRoute(
+    day: DailyWeather,
+    city: City,
+    initialActivity: ActivityType,
+    initialFavorite: Boolean,
+    onBackClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: DayDetailViewModel = hiltViewModel(),
+) {
+    val isFavorite by viewModel.isFavorite.collectAsStateWithLifecycle()
+
+    LaunchedEffect(city) {
+        viewModel.initialize(city, initialFavorite)
+    }
+
+    val cityDisplayName = city.admin1?.let { "${city.name}, $it" } ?: "${city.name}, ${city.country}"
+
+    DayDetailScreen(
+        day = day,
+        cityName = cityDisplayName,
+        initialActivity = initialActivity,
+        isFavorite = isFavorite,
+        onBackClick = onBackClick,
+        onToggleFavorite = viewModel::toggleFavorite,
+        modifier = modifier
+    )
+}

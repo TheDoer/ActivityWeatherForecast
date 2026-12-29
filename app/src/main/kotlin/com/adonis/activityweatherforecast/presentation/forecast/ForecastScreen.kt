@@ -204,13 +204,13 @@ private fun ForecastContent(
                             selectedActivity = uiState.selectedActivity,
                             onActivitySelected = onActivitySelected,
                             getBestScore = { uiState.getBestScoreFor(it) },
-                            modifier = Modifier.padding(vertical = 8.dp)
+                            modifier = Modifier.padding(vertical = Dimensions.SpaceS)
                         )
 
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                                .padding(horizontal = Dimensions.SpaceL, vertical = Dimensions.SpaceS),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -239,9 +239,9 @@ private fun ForecastContent(
                                 text = stringResource(R.string.activity_surfing_disclaimer),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                                modifier = Modifier.padding(horizontal = 16.dp)
+                                modifier = Modifier.padding(horizontal = Dimensions.SpaceL)
                             )
-                            Spacer(modifier = Modifier.height(8.dp))
+                            Spacer(modifier = Modifier.height(Dimensions.SpaceS))
                         }
 
                         DaysList(
@@ -288,8 +288,8 @@ fun ActivitySelector(
         LazyRow(
             state = listState,
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(Dimensions.Small),
-            contentPadding = PaddingValues(horizontal = Dimensions.Default)
+            horizontalArrangement = Arrangement.spacedBy(Dimensions.SpaceS),
+            contentPadding = PaddingValues(horizontal = Dimensions.SpaceL)
         ) {
             items(ActivityType.entries.toList()) { activity ->
                 ActivityChip(
@@ -346,7 +346,7 @@ private fun ActivityChip(
         label = {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(Dimensions.SpaceXS)
             ) {
                 Text(
                     text = shortName,
@@ -364,10 +364,12 @@ private fun ActivityChip(
                 )
             }
         },
-        modifier = modifier.semantics {
-            contentDescription = chipDescription
-            stateDescription = selectionState
-        },
+        modifier = modifier
+            .height(Dimensions.ChipHeight)
+            .semantics {
+                contentDescription = chipDescription
+                stateDescription = selectionState
+            },
         colors = FilterChipDefaults.filterChipColors(
             selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
             selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
@@ -385,8 +387,8 @@ private fun DaysList(
 ) {
     LazyColumn(
         modifier = modifier.fillMaxSize(),
-        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        contentPadding = PaddingValues(horizontal = Dimensions.SpaceL, vertical = Dimensions.SpaceS),
+        verticalArrangement = Arrangement.spacedBy(Dimensions.SpaceM)
     ) {
         items(
             items = days,
@@ -429,22 +431,22 @@ fun DayCard(
         modifier = modifier
             .fillMaxWidth()
             .shadow(
-                elevation = if (isBestDay) 4.dp else 2.dp,
-                shape = RoundedCornerShape(16.dp),
+                elevation = if (isBestDay) Dimensions.SpaceXS else Dimensions.SpaceXXS,
+                shape = RoundedCornerShape(Dimensions.SpaceL),
                 ambientColor = Color.Black.copy(alpha = 0.04f),
                 spotColor = Color.Black.copy(alpha = 0.08f)
             )
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(Dimensions.SpaceL))
             .semantics(mergeDescendants = true) {
                 contentDescription = cardDescription
             }
             .clickable(onClick = onClick),
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(Dimensions.SpaceL),
         color = MaterialTheme.colorScheme.surface,
         tonalElevation = 0.dp
     ) {
         Column(
-            modifier = Modifier.padding(16.dp)
+            modifier = Modifier.padding(Dimensions.SpaceL)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -466,7 +468,7 @@ fun DayCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     if (isBestDay && suitability.rating in listOf(SuitabilityRating.EXCELLENT, SuitabilityRating.GOOD)) {
-                        Spacer(modifier = Modifier.height(4.dp))
+                        Spacer(modifier = Modifier.height(Dimensions.SpaceXS))
                         Text(
                             text = stringResource(R.string.best_day_label),
                             style = MaterialTheme.typography.labelSmall,
@@ -478,7 +480,7 @@ fun DayCard(
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(Dimensions.SpaceS)
                 ) {
                     Text(
                         text = ratingLabel,
@@ -501,7 +503,7 @@ fun DayCard(
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(Dimensions.SpaceS))
 
             Text(
                 text = reasonText,
@@ -509,7 +511,7 @@ fun DayCard(
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(Dimensions.SpaceM))
 
             ActivityMetricsRow(
                 day = day,
@@ -576,8 +578,8 @@ fun SuitabilityBadge(
     val backgroundColor = SuitabilityColors.forRating(suitability.rating)
 
     val badgeSize = when (size) {
-        SuitabilityBadgeSize.Medium -> 48.dp
-        SuitabilityBadgeSize.Large -> 56.dp
+        SuitabilityBadgeSize.Medium -> Dimensions.BadgeM
+        SuitabilityBadgeSize.Large -> Dimensions.BadgeL
     }
 
     val textStyle = when (size) {
@@ -617,7 +619,7 @@ private fun ActivityMetricsRow(
 ) {
     Row(
         modifier = modifier,
-        horizontalArrangement = Arrangement.spacedBy(16.dp)
+        horizontalArrangement = Arrangement.spacedBy(Dimensions.SpaceL)
     ) {
         when (selectedActivity) {
             ActivityType.SKIING -> {
@@ -709,7 +711,7 @@ private fun WeatherDetailItem(
             tint = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(Dimensions.SpaceXS))
 
         Text(
             text = value,
@@ -819,7 +821,7 @@ private fun ForecastScreenPreview(
 @Composable
 private fun DayCardPreview() {
     ActivityWeatherForecastTheme {
-        Box(modifier = Modifier.padding(16.dp)) {
+        Box(modifier = Modifier.padding(Dimensions.SpaceL)) {
             DayCard(
                 day = previewDailyWeather.first(),
                 selectedActivity = ActivityType.OUTDOOR_SIGHTSEEING,
@@ -853,8 +855,8 @@ private fun ActivitySelectorPreview() {
 private fun SuitabilityBadgePreview() {
     ActivityWeatherForecastTheme {
         Row(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.padding(16.dp)
+            horizontalArrangement = Arrangement.spacedBy(Dimensions.SpaceS),
+            modifier = Modifier.padding(Dimensions.SpaceL)
         ) {
             SuitabilityBadge(
                 suitability = ActivitySuitability(ActivityType.OUTDOOR_SIGHTSEEING, 92),
