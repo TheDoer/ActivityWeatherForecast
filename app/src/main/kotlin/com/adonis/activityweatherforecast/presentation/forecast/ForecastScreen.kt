@@ -26,7 +26,6 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.AcUnit
 import androidx.compose.material.icons.filled.Air
 import androidx.compose.material.icons.filled.Cloud
-import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Thermostat
@@ -44,6 +43,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -266,6 +266,14 @@ fun ActivitySelector(
     modifier: Modifier = Modifier,
 ) {
     val listState = rememberLazyListState()
+    val selectedIndex = ActivityType.entries.indexOf(selectedActivity)
+
+    LaunchedEffect(selectedActivity) {
+        if (selectedIndex >= 0) {
+            listState.animateScrollToItem(selectedIndex)
+        }
+    }
+
     val showEndFade by remember {
         derivedStateOf {
             val lastVisibleItem = listState.layoutInfo.visibleItemsInfo.lastOrNull()
@@ -280,8 +288,8 @@ fun ActivitySelector(
         LazyRow(
             state = listState,
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = PaddingValues(horizontal = 16.dp)
+            horizontalArrangement = Arrangement.spacedBy(Dimensions.Small),
+            contentPadding = PaddingValues(horizontal = Dimensions.Default)
         ) {
             items(ActivityType.entries.toList()) { activity ->
                 ActivityChip(
@@ -328,6 +336,7 @@ private fun ActivityChip(
     val scoreColor = SuitabilityColors.forScore(bestScore)
 
     val activityName = stringResource(activity.labelResId)
+    val shortName = stringResource(activity.shortLabelResId)
     val selectionState = if (isSelected) "Selected" else "Not selected"
     val chipDescription = stringResource(R.string.cd_activity_chip, activityName, bestScore, selectionState)
 
@@ -340,7 +349,7 @@ private fun ActivityChip(
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Text(
-                    text = activityName,
+                    text = shortName,
                     style = MaterialTheme.typography.labelLarge
                 )
                 Text(
@@ -442,30 +451,27 @@ fun DayCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                Column(
                     modifier = Modifier.weight(1f)
                 ) {
-                    if (isBestDay) {
-                        Icon(
-                            imageVector = Icons.Default.EmojiEvents,
-                            contentDescription = stringResource(R.string.best_day),
-                            tint = SuitabilityColors.BestDay,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                    Column {
+                    Text(
+                        text = day.date.formatDayName(),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = day.date.formatShortDate(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (isBestDay && suitability.rating in listOf(SuitabilityRating.EXCELLENT, SuitabilityRating.GOOD)) {
+                        Spacer(modifier = Modifier.height(4.dp))
                         Text(
-                            text = day.date.formatDayName(),
-                            style = MaterialTheme.typography.titleMedium,
+                            text = stringResource(R.string.best_day_label),
+                            style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = day.date.formatShortDate(),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = SuitabilityColors.BestDay
                         )
                     }
                 }

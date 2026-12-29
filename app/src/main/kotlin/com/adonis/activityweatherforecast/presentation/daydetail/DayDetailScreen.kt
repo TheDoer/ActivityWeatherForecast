@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -77,6 +78,7 @@ import com.adonis.activityweatherforecast.domain.model.ActivityType
 import com.adonis.activityweatherforecast.domain.model.DailyWeather
 import com.adonis.activityweatherforecast.domain.model.SuitabilityRating
 import com.adonis.activityweatherforecast.presentation.ui.theme.ActivityWeatherForecastTheme
+import com.adonis.activityweatherforecast.presentation.ui.theme.Dimensions
 import com.adonis.activityweatherforecast.presentation.ui.theme.SuitabilityColors
 import com.adonis.activityweatherforecast.presentation.util.formatDayName
 import com.adonis.activityweatherforecast.presentation.util.formatPrecipitationChance
@@ -131,15 +133,15 @@ fun DayDetailScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(paddingValues),
-            contentPadding = PaddingValues(vertical = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(24.dp)
+            contentPadding = PaddingValues(vertical = Dimensions.Default),
+            verticalArrangement = Arrangement.spacedBy(Dimensions.XLarge)
         ) {
             item {
                 ActivityTabRow(
                     selectedActivity = selectedActivity,
                     onActivitySelected = { selectedActivity = it },
                     day = day,
-                    modifier = Modifier.padding(horizontal = 16.dp)
+                    modifier = Modifier.padding(horizontal = Dimensions.Default)
                 )
             }
 
@@ -148,7 +150,7 @@ fun DayDetailScreen(
                     day = day,
                     suitability = suitability,
                     activityType = selectedActivity,
-                    modifier = Modifier.padding(horizontal = 16.dp)
+                    modifier = Modifier.padding(horizontal = Dimensions.Default)
                 )
             }
 
@@ -164,7 +166,7 @@ fun DayDetailScreen(
                     text = stringResource(R.string.compare_activities),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.padding(horizontal = 16.dp)
+                    modifier = Modifier.padding(horizontal = Dimensions.Default)
                 )
             }
 
@@ -178,7 +180,7 @@ fun DayDetailScreen(
             item {
                 ConditionsAtAGlance(
                     day = day,
-                    modifier = Modifier.padding(horizontal = 16.dp)
+                    modifier = Modifier.padding(horizontal = Dimensions.Default)
                 )
             }
         }
@@ -192,9 +194,19 @@ private fun ActivityTabRow(
     day: DailyWeather,
     modifier: Modifier = Modifier,
 ) {
+    val listState = rememberLazyListState()
+    val selectedIndex = ActivityType.entries.indexOf(selectedActivity)
+
+    LaunchedEffect(selectedActivity) {
+        if (selectedIndex >= 0) {
+            listState.animateScrollToItem(selectedIndex)
+        }
+    }
+
     LazyRow(
+        state = listState,
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(Dimensions.Small)
     ) {
         items(ActivityType.entries.toList()) { activity ->
             val score = day.getSuitability(activity).score
@@ -204,9 +216,9 @@ private fun ActivityTabRow(
                 label = {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        horizontalArrangement = Arrangement.spacedBy(Dimensions.XSmall)
                     ) {
-                        Text(stringResource(activity.labelResId))
+                        Text(stringResource(activity.shortLabelResId))
                         Text(
                             text = score.toString(),
                             style = MaterialTheme.typography.labelSmall,
@@ -250,17 +262,17 @@ private fun HeroScoreCard(
         modifier = modifier
             .fillMaxWidth()
             .shadow(
-                elevation = 4.dp,
-                shape = RoundedCornerShape(24.dp),
+                elevation = Dimensions.XSmall,
+                shape = RoundedCornerShape(Dimensions.XLarge),
                 ambientColor = scoreColor.copy(alpha = 0.1f),
                 spotColor = scoreColor.copy(alpha = 0.2f)
             )
             .semantics { contentDescription = cardDescription },
-        shape = RoundedCornerShape(24.dp),
+        shape = RoundedCornerShape(Dimensions.XLarge),
         color = MaterialTheme.colorScheme.surface
     ) {
         Column(
-            modifier = Modifier.padding(24.dp),
+            modifier = Modifier.padding(Dimensions.XLarge),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Row(
@@ -284,11 +296,11 @@ private fun HeroScoreCard(
 
                 WeatherIllustration(
                     weatherCode = day.weatherCode,
-                    modifier = Modifier.size(64.dp)
+                    modifier = Modifier.size(Dimensions.IconXXLarge)
                 )
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(Dimensions.XLarge))
 
             AnimatedScoreRing(
                 score = suitability.score,
@@ -296,7 +308,7 @@ private fun HeroScoreCard(
                 modifier = Modifier.size(180.dp)
             )
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(Dimensions.Default))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -348,7 +360,7 @@ private fun AnimatedScoreRing(
         modifier = modifier
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
-            val strokeWidth = 16.dp.toPx()
+            val strokeWidth = Dimensions.Default.toPx()
             val radius = (size.minDimension - strokeWidth) / 2
             val center = Offset(size.width / 2, size.height / 2)
 
@@ -429,10 +441,10 @@ private fun HeroStatItem(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            modifier = Modifier.size(24.dp),
+            modifier = Modifier.size(Dimensions.XLarge),
             tint = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        Spacer(modifier = Modifier.height(4.dp))
+        Spacer(modifier = Modifier.height(Dimensions.XSmall))
         Text(
             text = value,
             style = MaterialTheme.typography.titleMedium,
@@ -454,18 +466,18 @@ private fun ScoreBreakdownSection(
 ) {
     val factors = getScoreFactors(day, activityType)
 
-    Column(modifier = modifier.padding(horizontal = 16.dp)) {
+    Column(modifier = modifier.padding(horizontal = Dimensions.Default)) {
         Text(
             text = stringResource(R.string.what_affects_score),
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.SemiBold
         )
 
-        Spacer(modifier = Modifier.height(12.dp))
+        Spacer(modifier = Modifier.height(Dimensions.Medium))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(Dimensions.Medium)
         ) {
             factors.forEach { factor ->
                 FactorPill(
@@ -578,20 +590,20 @@ private fun FactorPill(
 
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(Dimensions.Default),
         color = backgroundColor
     ) {
         Column(
-            modifier = Modifier.padding(12.dp),
+            modifier = Modifier.padding(Dimensions.Medium),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Icon(
                 imageVector = factor.icon,
                 contentDescription = null,
-                modifier = Modifier.size(24.dp),
+                modifier = Modifier.size(Dimensions.XLarge),
                 tint = accentColor
             )
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(Dimensions.Small))
             Text(
                 text = factor.value,
                 style = MaterialTheme.typography.titleMedium,
@@ -615,8 +627,8 @@ private fun ActivityShowcaseRow(
 ) {
     LazyRow(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        contentPadding = PaddingValues(horizontal = 16.dp)
+        horizontalArrangement = Arrangement.spacedBy(Dimensions.Default),
+        contentPadding = PaddingValues(horizontal = Dimensions.Default)
     ) {
         items(ActivityType.entries.toList()) { activity ->
             val suitability = day.getSuitability(activity)
@@ -655,7 +667,7 @@ private fun ActivityShowcaseCard(
             .width(160.dp)
             .height(200.dp),
         shape = RoundedCornerShape(20.dp),
-        shadowElevation = if (isSelected) 8.dp else 2.dp
+        shadowElevation = if (isSelected) Dimensions.Small else 2.dp
     ) {
         Box(
             modifier = Modifier
@@ -667,7 +679,7 @@ private fun ActivityShowcaseCard(
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(16.dp),
+                    .padding(Dimensions.Default),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
                 Row(
@@ -678,16 +690,16 @@ private fun ActivityShowcaseCard(
                     Icon(
                         imageVector = getActivityIcon(activityType),
                         contentDescription = null,
-                        modifier = Modifier.size(32.dp),
+                        modifier = Modifier.size(Dimensions.XXLarge),
                         tint = Color.White
                     )
 
                     if (isSelected) {
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(RoundedCornerShape(Dimensions.Small))
                                 .background(Color.White.copy(alpha = 0.3f))
-                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                                .padding(horizontal = Dimensions.Small, vertical = Dimensions.XSmall)
                         ) {
                             Text(
                                 text = stringResource(R.string.selected),
@@ -706,7 +718,7 @@ private fun ActivityShowcaseCard(
                         fontWeight = FontWeight.Bold,
                         color = Color.White
                     )
-                    Spacer(modifier = Modifier.height(4.dp))
+                    Spacer(modifier = Modifier.height(Dimensions.XSmall))
                     Text(
                         text = tagline,
                         style = MaterialTheme.typography.bodySmall,
@@ -717,7 +729,7 @@ private fun ActivityShowcaseCard(
 
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(Dimensions.Small)
                 ) {
                     Box(
                         contentAlignment = Alignment.Center,
@@ -796,39 +808,32 @@ private fun ConditionsAtAGlance(
             fontWeight = FontWeight.SemiBold
         )
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(Dimensions.Default))
 
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(Dimensions.Medium)
         ) {
             ConditionTile(
+                icon = Icons.Default.AcUnit,
+                title = stringResource(R.string.snowfall),
+                primary = "${day.snowfallSum.toInt()}cm",
+                secondary = stringResource(R.string.snowfall),
+                backgroundColor = Color(0xFFE1F5FE),
+                iconTint = Color(0xFF0288D1),
+                modifier = Modifier.weight(1f)
+            )
+
+            ConditionTile(
                 icon = Icons.Default.Thermostat,
-                title = stringResource(R.string.feels_like),
-                primary = "${day.temperatureMax.toInt()}°",
-                secondary = "↓ ${day.temperatureMin.toInt()}°",
+                title = stringResource(R.string.temperature),
+                primary = "${day.temperatureMin.toInt()}°/${day.temperatureMax.toInt()}°",
+                secondary = stringResource(R.string.temperature),
                 backgroundColor = Color(0xFFFFF3E0),
                 iconTint = Color(0xFFE65100),
                 modifier = Modifier.weight(1f)
             )
 
-            ConditionTile(
-                icon = Icons.Default.WaterDrop,
-                title = stringResource(R.string.precipitation),
-                primary = day.precipitationProbability.formatPrecipitationChance(),
-                secondary = if (day.precipitationSum > 0) "${day.precipitationSum}mm" else stringResource(R.string.none_expected),
-                backgroundColor = Color(0xFFE3F2FD),
-                iconTint = Color(0xFF1976D2),
-                modifier = Modifier.weight(1f)
-            )
-        }
-
-        Spacer(modifier = Modifier.height(12.dp))
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
             ConditionTile(
                 icon = Icons.Default.Air,
                 title = stringResource(R.string.wind),
@@ -836,6 +841,23 @@ private fun ConditionsAtAGlance(
                 secondary = getWindDescription(day.windSpeedMax),
                 backgroundColor = Color(0xFFE8F5E9),
                 iconTint = Color(0xFF388E3C),
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        Spacer(modifier = Modifier.height(Dimensions.Medium))
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(Dimensions.Medium)
+        ) {
+            ConditionTile(
+                icon = Icons.Default.WaterDrop,
+                title = stringResource(R.string.precipitation),
+                primary = day.precipitationProbability.formatPrecipitationChance(),
+                secondary = if (day.precipitationSum > 0) "${day.precipitationSum}mm" else stringResource(R.string.none_expected),
+                backgroundColor = Color(0xFFE3F2FD),
+                iconTint = Color(0xFF1976D2),
                 modifier = Modifier.weight(1f)
             )
 
@@ -848,19 +870,15 @@ private fun ConditionsAtAGlance(
                 iconTint = Color(0xFFF9A825),
                 modifier = Modifier.weight(1f)
             )
-        }
-
-        if (day.snowfallSum > 0) {
-            Spacer(modifier = Modifier.height(12.dp))
 
             ConditionTile(
-                icon = Icons.Default.AcUnit,
-                title = stringResource(R.string.snowfall),
-                primary = "${day.snowfallSum.toInt()}cm",
-                secondary = stringResource(R.string.fresh_snow),
-                backgroundColor = Color(0xFFE1F5FE),
-                iconTint = Color(0xFF0288D1),
-                modifier = Modifier.fillMaxWidth()
+                icon = Icons.Default.Cloud,
+                title = stringResource(R.string.cloud),
+                primary = "${day.cloudCoverAvg}%",
+                secondary = stringResource(R.string.cloud),
+                backgroundColor = Color(0xFFF5F5F5),
+                iconTint = Color(0xFF78909C),
+                modifier = Modifier.weight(1f)
             )
         }
     }
@@ -878,16 +896,16 @@ private fun ConditionTile(
 ) {
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(Dimensions.Default),
         color = backgroundColor
     ) {
-        Row(
-            modifier = Modifier.padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
+        Column(
+            modifier = Modifier.padding(Dimensions.Medium),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Box(
                 modifier = Modifier
-                    .size(44.dp)
+                    .size(Dimensions.BadgeSizeSmall)
                     .clip(CircleShape)
                     .background(iconTint.copy(alpha = 0.15f)),
                 contentAlignment = Alignment.Center
@@ -895,30 +913,26 @@ private fun ConditionTile(
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    modifier = Modifier.size(24.dp),
+                    modifier = Modifier.size(20.dp),
                     tint = iconTint
                 )
             }
 
-            Spacer(modifier = Modifier.width(12.dp))
+            Spacer(modifier = Modifier.height(Dimensions.Small))
 
-            Column {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                Text(
-                    text = primary,
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold
-                )
-                Text(
-                    text = secondary,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+            Text(
+                text = primary,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center
+            )
+            Text(
+                text = secondary,
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                maxLines = 1
+            )
         }
     }
 }

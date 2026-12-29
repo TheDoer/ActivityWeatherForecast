@@ -16,6 +16,7 @@
     <!-- Forecast Screen -->
     <string name="all_days_best_first">All days, best first</string>
     <string name="best_day">Best day:</string>
+    <string name="best_day_label">Best day</string>
     <string name="best_available_day">Best available day</string>
     <string name="conditions_label">%1$s conditions</string>
     <string name="score_out_of">%1$d out of 100</string>
@@ -32,8 +33,10 @@
     <string name="activity_surfing_description">Best with moderate wind and warm temps</string>
     <string name="activity_surfing_disclaimer">Based on weather only. Wave data not available.</string>
     <string name="activity_outdoor_sightseeing">Outdoor Sightseeing</string>
+    <string name="activity_outdoor_short">Outdoor</string>
     <string name="activity_outdoor_sightseeing_description">Best with pleasant weather overall</string>
     <string name="activity_indoor_sightseeing">Indoor Sightseeing</string>
+    <string name="activity_indoor_short">Indoor</string>
     <string name="activity_indoor_sightseeing_description">Better when outdoor conditions are poor</string>
 
     <!-- Suitability Ratings -->
