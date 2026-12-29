@@ -15,3 +15,4 @@ fun GeocodingResultDto.toDomain(): City {
 }
 
 fun List<GeocodingResultDto>.toDomain(): List<City> = map { it.toDomain() }
+    .distinctBy { Triple(it.name, it.country, it.admin1) }
