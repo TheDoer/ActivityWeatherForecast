@@ -4,7 +4,23 @@ This document records architectural and design decisions made during development
 
 ---
 
-## PR #18: Typed Error Handling
+## Project Planning
+
+### Initial Architecture
+
+**Decision**: Clean Architecture with MVVM + Unidirectional Data Flow from day 1.
+
+**Rationale**: Starting with proven patterns avoids costly mid-development refactors.
+
+**Key patterns adopted:**
+- Route/Screen separation for testable, previewable UI
+- Single UiState data class per screen
+- Sealed Result type for error handling
+- Repository interfaces in domain, implementations in data
+
+---
+
+## Typed Error Handling
 
 **Decision**: Replace string-based error messages with a sealed `AppError` class.
 
@@ -16,7 +32,7 @@ This document records architectural and design decisions made during development
 
 ---
 
-## PR #19: Favorites with Room
+## Favorites with Room
 
 **Decision**: Add a favorites feature allowing users to save cities locally.
 
@@ -31,7 +47,7 @@ This document records architectural and design decisions made during development
 
 ---
 
-## PR #20: Accessibility Support
+## Accessibility Support
 
 **Decision**: Add TalkBack support with content descriptions, semantic grouping, and touch target sizing.
 
@@ -44,7 +60,7 @@ This document records architectural and design decisions made during development
 
 ---
 
-## PR #21: Pull-to-Refresh with Timestamp
+## Pull-to-Refresh with Timestamp
 
 **Decision**: Add swipe-to-refresh and display relative "last updated" time.
 
@@ -59,7 +75,7 @@ This document records architectural and design decisions made during development
 
 ---
 
-## PR #22: Scoring Correctness (Planned)
+## Scoring Correctness
 
 ### Surfing Score Disclaimer
 
@@ -154,3 +170,85 @@ This document records architectural and design decisions made during development
 **Decision**: Use MockK for mocking.
 
 **Rationale**: First-class Kotlin support, better coroutine handling, cleaner syntax for suspending functions.
+
+
+---
+
+## Bug Fixes and Code Cleanup
+
+### City Deduplication
+
+**Decision**: Add `distinctBy { Triple(name, country, admin1) }` in CityMapper.
+
+**Problem**: Open-Meteo API returns duplicate cities (same name/country/region but different IDs). Users see confusing duplicate entries like two "Zermatt, Switzerland".
+
+**Fix**: Deduplicate at the mapper layer before domain models are created.
+
+**Why at mapper, not repository or use case**: 
+- Mapper is responsible for DTO → Domain transformation
+- Keeps repository focused on API calls
+- Use case shouldn't know about data layer quirks
+
+### Chronological Day Sorting
+
+**Decision**: Sort forecast days by date (chronological) instead of by activity score.
+
+**Problem**: Original implementation sorted days by suitability score descending. When user switched activities, the entire list reordered, causing disorienting scroll behavior. Users reported "dates jumping to bottom".
+
+**Fix**: 
+- Changed `sortedByActivity` to `sortedBy { it.date }` 
+- `bestDay` now uses `maxByOrNull` instead of `firstOrNull()` on sorted list
+- Removed scroll-to-top LaunchedEffect (no longer needed)
+
+**Rationale**: Dates should follow natural chronological order. Users expect Monday, Tuesday, Wednesday — not reordering based on scores. The "Best Day" badge highlights the optimal day without disrupting the list order.
+
+### Unused Parameter Removal
+
+**Decision**: Remove `onClearError` parameter from SearchScreen.
+
+**Problem**: Parameter was passed from SearchRoute but never used in SearchScreen body. Error clearing happens automatically via `onQueryChanged` and `onRetry`.
+
+**Fix**: Remove from SearchScreen signature, SearchRoute call site, and preview.
+
+---
+
+## App Icon and Splash Screen
+
+### App Icon Redesign
+
+**Decision**: Replace sun icon with gradient circle + location pin design.
+
+**Rationale**: The app is about finding activities by location, not just weather. The location pin better represents the core use case. Gradient matches the premium SearchScreen hero illustration style.
+
+**Design elements**:
+- Blue gradient circle (#0062E1 → #00A1E0)
+- White location pin icon centered
+- Subtle glow and floating accent dots for depth
+- Background color #0062E1
+
+### AndroidX SplashScreen
+
+**Decision**: Implement splash screen using `androidx.core:core-splashscreen:1.0.1`.
+
+**Rationale**: 
+- Provides consistent splash experience across Android versions
+- Uses the app icon as animated icon, creating visual continuity
+- Replaces the brief white flash on cold start
+
+**Implementation**:
+- Added splash theme extending `Theme.SplashScreen`
+- Activity theme set to splash, transitions to main theme
+- `installSplashScreen()` called before `super.onCreate()`
+
+---
+
+## Summary of Key Architectural Principles
+
+| Principle | Implementation |
+|-----------|----------------|
+| **Separation of concerns** | Route (wiring) / Screen (stateless UI) / ViewModel (state) / UseCase (logic) / Repository (data) |
+| **Single source of truth** | One UiState per screen, immutable data classes |
+| **Error as data** | Sealed AppError class, not exceptions in UI layer |
+| **Accessibility first** | Content descriptions on all interactive elements |
+| **Testability** | Interfaces for dependencies, pure functions for logic |
+| **Consistency** | Centralized dimensions, strings, colors |

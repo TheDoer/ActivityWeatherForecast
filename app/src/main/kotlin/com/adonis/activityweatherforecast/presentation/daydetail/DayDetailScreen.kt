@@ -80,8 +80,22 @@ import com.adonis.activityweatherforecast.domain.model.ActivityType
 import com.adonis.activityweatherforecast.domain.model.DailyWeather
 import com.adonis.activityweatherforecast.domain.model.SuitabilityRating
 import com.adonis.activityweatherforecast.presentation.ui.theme.ActivityWeatherForecastTheme
+import com.adonis.activityweatherforecast.presentation.ui.theme.CloudTileBackground
+import com.adonis.activityweatherforecast.presentation.ui.theme.CloudTileIcon
 import com.adonis.activityweatherforecast.presentation.ui.theme.Dimensions
+import com.adonis.activityweatherforecast.presentation.ui.theme.NegativeFactorBackground
+import com.adonis.activityweatherforecast.presentation.ui.theme.PositiveFactorBackground
+import com.adonis.activityweatherforecast.presentation.ui.theme.RainTileBackground
+import com.adonis.activityweatherforecast.presentation.ui.theme.RainTileIcon
+import com.adonis.activityweatherforecast.presentation.ui.theme.SnowTileBackground
+import com.adonis.activityweatherforecast.presentation.ui.theme.SnowTileIcon
 import com.adonis.activityweatherforecast.presentation.ui.theme.SuitabilityColors
+import com.adonis.activityweatherforecast.presentation.ui.theme.TempTileBackground
+import com.adonis.activityweatherforecast.presentation.ui.theme.TempTileIcon
+import com.adonis.activityweatherforecast.presentation.ui.theme.UvTileBackground
+import com.adonis.activityweatherforecast.presentation.ui.theme.UvTileIcon
+import com.adonis.activityweatherforecast.presentation.ui.theme.WindTileBackground
+import com.adonis.activityweatherforecast.presentation.ui.theme.WindTileIcon
 import com.adonis.activityweatherforecast.presentation.util.formatDayName
 import com.adonis.activityweatherforecast.presentation.util.formatPrecipitationChance
 import com.adonis.activityweatherforecast.presentation.util.formatShortDate
@@ -331,7 +345,7 @@ private fun HeroScoreCard(
             AnimatedScoreRing(
                 score = suitability.score,
                 color = scoreColor,
-                modifier = Modifier.size(180.dp)
+                modifier = Modifier.size(Dimensions.ScoreRingSize)
             )
 
             Spacer(modifier = Modifier.height(Dimensions.SpaceL))
@@ -457,7 +471,7 @@ private fun WeatherIllustration(
             Icon(
                 imageVector = icon,
                 contentDescription = label,
-                modifier = Modifier.size(40.dp),
+                modifier = Modifier.size(Dimensions.IconXL),
                 tint = iconColor
             )
         }
@@ -625,9 +639,9 @@ private fun FactorPill(
     modifier: Modifier = Modifier,
 ) {
     val backgroundColor = if (factor.isPositive) {
-        Color(0xFFE8F5E9)
+        PositiveFactorBackground
     } else {
-        Color(0xFFFFEBEE)
+        NegativeFactorBackground
     }
     val accentColor = if (factor.isPositive) SuitabilityColors.Good else SuitabilityColors.Poor
 
@@ -698,18 +712,13 @@ private fun ActivityShowcaseCard(
     val ratingLabel = stringResource(suitability.rating.labelResId)
     val tagline = getActivityTagline(activityType, suitability.rating)
 
-    val gradientColors = when (suitability.rating) {
-        SuitabilityRating.EXCELLENT -> listOf(Color(0xFF43A047), Color(0xFF66BB6A))
-        SuitabilityRating.GOOD -> listOf(Color(0xFF7CB342), Color(0xFF9CCC65))
-        SuitabilityRating.FAIR -> listOf(Color(0xFFEF6C00), Color(0xFFFFA726))
-        SuitabilityRating.POOR -> listOf(Color(0xFFE53935), Color(0xFFEF5350))
-    }
+    val gradientColors = SuitabilityColors.gradientForRating(suitability.rating)
 
     Surface(
         modifier = modifier
-            .width(160.dp)
-            .height(200.dp),
-        shape = RoundedCornerShape(20.dp),
+            .width(Dimensions.ShowcaseCardWidth)
+            .height(Dimensions.ShowcaseCardHeight),
+        shape = RoundedCornerShape(Dimensions.CardCornerRadius),
         shadowElevation = if (isSelected) Dimensions.SpaceS else Dimensions.SpaceXXS
     ) {
         Box(
@@ -777,7 +786,7 @@ private fun ActivityShowcaseCard(
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
-                            .size(40.dp)
+                            .size(Dimensions.IconXL)
                             .clip(CircleShape)
                             .background(Color.White)
                     ) {
@@ -862,8 +871,8 @@ private fun ConditionsAtAGlance(
                 title = stringResource(R.string.snowfall),
                 primary = "${day.snowfallSum.toInt()}cm",
                 secondary = if (day.snowfallSum >= 1) stringResource(R.string.fresh_snow) else stringResource(R.string.none_expected),
-                backgroundColor = Color(0xFFE1F5FE),
-                iconTint = Color(0xFF0288D1),
+                backgroundColor = SnowTileBackground,
+                iconTint = SnowTileIcon,
                 modifier = Modifier.weight(1f)
             )
 
@@ -872,8 +881,8 @@ private fun ConditionsAtAGlance(
                 title = stringResource(R.string.temperature),
                 primary = "${day.temperatureMin.toInt()}°/${day.temperatureMax.toInt()}°",
                 secondary = stringResource(R.string.low_high),
-                backgroundColor = Color(0xFFFFF3E0),
-                iconTint = Color(0xFFE65100),
+                backgroundColor = TempTileBackground,
+                iconTint = TempTileIcon,
                 modifier = Modifier.weight(1f)
             )
 
@@ -882,8 +891,8 @@ private fun ConditionsAtAGlance(
                 title = stringResource(R.string.wind),
                 primary = day.windSpeedMax.formatWindSpeed(),
                 secondary = getWindDescription(day.windSpeedMax),
-                backgroundColor = Color(0xFFE8F5E9),
-                iconTint = Color(0xFF388E3C),
+                backgroundColor = WindTileBackground,
+                iconTint = WindTileIcon,
                 modifier = Modifier.weight(1f)
             )
         }
@@ -899,8 +908,8 @@ private fun ConditionsAtAGlance(
                 title = stringResource(R.string.precipitation),
                 primary = day.precipitationProbability.formatPrecipitationChance(),
                 secondary = if (day.precipitationSum > 0) "${day.precipitationSum}mm" else stringResource(R.string.none_expected),
-                backgroundColor = Color(0xFFE3F2FD),
-                iconTint = Color(0xFF1976D2),
+                backgroundColor = RainTileBackground,
+                iconTint = RainTileIcon,
                 modifier = Modifier.weight(1f)
             )
 
@@ -909,8 +918,8 @@ private fun ConditionsAtAGlance(
                 title = stringResource(R.string.uv_index),
                 primary = day.uvIndexMax.toInt().toString(),
                 secondary = getUvDescription(day.uvIndexMax),
-                backgroundColor = Color(0xFFFFFDE7),
-                iconTint = Color(0xFFF9A825),
+                backgroundColor = UvTileBackground,
+                iconTint = UvTileIcon,
                 modifier = Modifier.weight(1f)
             )
 
@@ -919,8 +928,8 @@ private fun ConditionsAtAGlance(
                 title = stringResource(R.string.cloud),
                 primary = "${day.cloudCoverAvg}%",
                 secondary = getCloudDescription(day.cloudCoverAvg),
-                backgroundColor = Color(0xFFF5F5F5),
-                iconTint = Color(0xFF78909C),
+                backgroundColor = CloudTileBackground,
+                iconTint = CloudTileIcon,
                 modifier = Modifier.weight(1f)
             )
         }
@@ -956,7 +965,7 @@ private fun ConditionTile(
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    modifier = Modifier.size(20.dp),
+                    modifier = Modifier.size(Dimensions.IconS),
                     tint = iconTint
                 )
             }

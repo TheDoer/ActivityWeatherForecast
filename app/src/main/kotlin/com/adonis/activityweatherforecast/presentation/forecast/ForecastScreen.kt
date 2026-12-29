@@ -498,7 +498,7 @@ fun DayCard(
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(Dimensions.IconS)
                     )
                 }
             }
@@ -707,7 +707,7 @@ private fun WeatherDetailItem(
         Icon(
             imageVector = icon,
             contentDescription = null,
-            modifier = Modifier.size(20.dp),
+            modifier = Modifier.size(Dimensions.IconS),
             tint = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
