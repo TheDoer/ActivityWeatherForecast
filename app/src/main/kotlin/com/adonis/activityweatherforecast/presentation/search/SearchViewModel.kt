@@ -55,7 +55,12 @@ class SearchViewModel @Inject constructor(
 
     fun onQueryChanged(query: String) {
         _uiState.update { it.copy(query = query, error = null) }
-        searchQueryFlow.tryEmit(query)
+
+        if (query.isBlank()) {
+            _uiState.update { it.copy(cities = emptyList(), isLoading = false) }
+        } else {
+            searchQueryFlow.tryEmit(query)
+        }
     }
 
     fun onCitySelected(city: City) {
@@ -91,13 +96,17 @@ class SearchViewModel @Inject constructor(
 
         when (val result = searchCitiesUseCase(query)) {
             is Result.Success -> {
-                _uiState.update {
-                    it.copy(cities = result.data, isLoading = false)
+                if (_uiState.value.query == query) {
+                    _uiState.update {
+                        it.copy(cities = result.data, isLoading = false)
+                    }
                 }
             }
             is Result.Error -> {
-                _uiState.update {
-                    it.copy(error = result.error, isLoading = false)
+                if (_uiState.value.query == query) {
+                    _uiState.update {
+                        it.copy(error = result.error, isLoading = false)
+                    }
                 }
             }
         }
