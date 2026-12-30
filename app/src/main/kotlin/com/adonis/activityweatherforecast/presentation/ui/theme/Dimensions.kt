@@ -12,8 +12,12 @@ object Dimensions {
     val SpaceS = 8.dp
     val SpaceM = 12.dp
     val SpaceL = 16.dp
+    val SpaceXL = 20.dp
     val SpaceXXL = 24.dp
     val Space3XL = 32.dp
+    val Space4XL = 40.dp
+    val Space5XL = 48.dp
+    val Space6XL = 56.dp
 
     // Icons
     val IconS = 20.dp
@@ -35,6 +39,14 @@ object Dimensions {
     val ShowcaseCardWidth = 160.dp
     val ShowcaseCardHeight = 200.dp
     val CardCornerRadius = 20.dp
+
+    // Search
+    val SearchBarCornerRadius = 28.dp
+    val SearchBarIconSize = 40.dp
+
+    // List items
+    val ListItemIconSize = 40.dp
+    val ListItemDividerIndent = 72.dp
 
     // Large illustrations
     val ScoreRingSize = 180.dp

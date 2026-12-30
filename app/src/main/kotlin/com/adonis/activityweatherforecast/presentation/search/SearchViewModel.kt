@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
+import kotlin.time.Duration.Companion.milliseconds
 
 @HiltViewModel
 class SearchViewModel @Inject constructor(
@@ -39,7 +40,7 @@ class SearchViewModel @Inject constructor(
     @OptIn(FlowPreview::class)
     private fun observeSearchQuery() {
         searchQueryFlow
-            .debounce(DEBOUNCE_MILLIS)
+            .debounce(DEBOUNCE_MILLIS.milliseconds)
             .distinctUntilChanged()
             .onEach { query -> performSearch(query) }
             .launchIn(viewModelScope)
