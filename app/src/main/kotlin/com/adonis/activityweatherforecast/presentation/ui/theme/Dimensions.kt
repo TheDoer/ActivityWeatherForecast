@@ -54,4 +54,8 @@ object Dimensions {
 
     // Large illustrations
     val ScoreRingSize = 180.dp
+
+    // Error/Empty states
+    val IconContainerLarge = 80.dp
+    val ButtonHeight = 48.dp
 }
