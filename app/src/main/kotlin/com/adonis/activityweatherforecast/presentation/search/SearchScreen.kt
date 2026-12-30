@@ -174,6 +174,8 @@ private fun SearchField(
                 )
             }
 
+            val loadingDescription = stringResource(R.string.cd_loading)
+            
             when {
                 isLoading -> {
                     Spacer(modifier = Modifier.width(Dimensions.SpaceS))
@@ -181,7 +183,7 @@ private fun SearchField(
                         modifier = Modifier
                             .size(Dimensions.IconM)
                             .semantics {
-                                contentDescription = "Loading search results"
+                                contentDescription = loadingDescription
                                 liveRegion = LiveRegionMode.Polite
                             },
                         strokeWidth = 2.dp,

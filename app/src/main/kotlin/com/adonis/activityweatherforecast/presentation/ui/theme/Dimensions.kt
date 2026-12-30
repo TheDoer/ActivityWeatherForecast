@@ -33,12 +33,16 @@ object Dimensions {
 
     // Components
     val ChipHeight = 44.dp
+    val ChipHeightTall = 52.dp
     val FadeEdgeWidth = 32.dp
 
     // Cards
     val ShowcaseCardWidth = 160.dp
     val ShowcaseCardHeight = 200.dp
     val CardCornerRadius = 20.dp
+    val CardElevationPressed = 1.dp
+    val CardElevationDefault = 2.dp
+    val CardTonalElevation = 0.dp
 
     // Search
     val SearchBarCornerRadius = 28.dp

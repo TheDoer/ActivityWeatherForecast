@@ -17,6 +17,8 @@ fun Double.formatWindSpeed(): String = "${roundToInt()} km/h"
 
 fun Int.formatPrecipitationChance(): String = "$this%"
 
+fun Int.formatCloudCover(): String = "$this%"
+
 fun Double.formatPrecipitation(): String = "$this mm"
 
 fun Double.formatUvIndex(): String = "UV ${roundToInt()}"
@@ -39,4 +41,27 @@ fun Instant.formatRelativeTime(): String {
         diffSeconds < 86400 -> "${diffSeconds / 3600}h ago"
         else -> "${diffSeconds / 86400}d ago"
     }
+}
+
+/**
+ * Returns the relative time components for use with string resources.
+ * Call site should use stringResource with the appropriate format string.
+ */
+fun Instant.getRelativeTimeComponents(): RelativeTime {
+    val now = Clock.System.now()
+    val diffSeconds = (now - this).inWholeSeconds
+
+    return when {
+        diffSeconds < 60 -> RelativeTime.JustNow
+        diffSeconds < 3600 -> RelativeTime.MinutesAgo((diffSeconds / 60).toInt())
+        diffSeconds < 86400 -> RelativeTime.HoursAgo((diffSeconds / 3600).toInt())
+        else -> RelativeTime.DaysAgo((diffSeconds / 86400).toInt())
+    }
+}
+
+sealed class RelativeTime {
+    data object JustNow : RelativeTime()
+    data class MinutesAgo(val minutes: Int) : RelativeTime()
+    data class HoursAgo(val hours: Int) : RelativeTime()
+    data class DaysAgo(val days: Int) : RelativeTime()
 }
