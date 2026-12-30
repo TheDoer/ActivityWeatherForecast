@@ -143,7 +143,23 @@
     <string name="activity_scores">Activity Scores</string>
     <string name="weather_details">Weather Details</string>
     <string name="snowfall">Snowfall</string>
+    <string name="no_fresh_snow">No snow</string>
+    <string name="snowfall_amount">%1$dcm</string>
+    
+    <!-- Activity Chip Labels (stacked) -->
+    <string name="activity_outdoor_stacked">Outdoor\nSightseeing</string>
+    <string name="activity_indoor_stacked">Indoor\nSightseeing</string>
+    
+    <!-- Accessibility - Selection State -->
+    <string name="state_selected">Selected</string>
+    <string name="state_not_selected">Not selected</string>
 
+    <!-- Time formatting -->
+    <string name="time_just_now">just now</string>
+    <string name="time_minutes_ago">%1$dm ago</string>
+    <string name="time_hours_ago">%1$dh ago</string>
+    <string name="time_days_ago">%1$dd ago</string>
+    
     <!-- Weather -->
     <string name="temperature">Temperature</string>
     <string name="wind">Wind</string>

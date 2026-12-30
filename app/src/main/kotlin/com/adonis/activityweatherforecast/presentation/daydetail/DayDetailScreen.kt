@@ -19,7 +19,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -38,8 +37,6 @@ import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material.icons.filled.WbCloudy
 import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -80,6 +77,7 @@ import com.adonis.activityweatherforecast.domain.model.ActivityType
 import com.adonis.activityweatherforecast.domain.model.DailyWeather
 import com.adonis.activityweatherforecast.domain.model.SuitabilityCalculator
 import com.adonis.activityweatherforecast.domain.model.SuitabilityRating
+import com.adonis.activityweatherforecast.presentation.components.ActivitySelector
 import com.adonis.activityweatherforecast.presentation.ui.theme.ActivityWeatherForecastTheme
 import com.adonis.activityweatherforecast.presentation.ui.theme.CloudTileBackground
 import com.adonis.activityweatherforecast.presentation.ui.theme.CloudTileIcon
@@ -97,6 +95,7 @@ import com.adonis.activityweatherforecast.presentation.ui.theme.UvTileBackground
 import com.adonis.activityweatherforecast.presentation.ui.theme.UvTileIcon
 import com.adonis.activityweatherforecast.presentation.ui.theme.WindTileBackground
 import com.adonis.activityweatherforecast.presentation.ui.theme.WindTileIcon
+import com.adonis.activityweatherforecast.presentation.util.formatCloudCover
 import com.adonis.activityweatherforecast.presentation.util.formatDayName
 import com.adonis.activityweatherforecast.presentation.util.formatPrecipitationChance
 import com.adonis.activityweatherforecast.presentation.util.formatShortDate
@@ -177,11 +176,11 @@ fun DayDetailScreen(
             verticalArrangement = Arrangement.spacedBy(Dimensions.SpaceXXL)
         ) {
             item {
-                ActivityTabRow(
+                ActivitySelector(
                     selectedActivity = selectedActivity,
                     onActivitySelected = { selectedActivity = it },
-                    day = day,
-                    modifier = Modifier.padding(horizontal = Dimensions.SpaceL)
+                    modifier = Modifier.padding(vertical = Dimensions.SpaceS),
+                    showFadeEdge = false
                 )
             }
 
@@ -223,60 +222,6 @@ fun DayDetailScreen(
                     modifier = Modifier.padding(horizontal = Dimensions.SpaceL)
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun ActivityTabRow(
-    selectedActivity: ActivityType,
-    onActivitySelected: (ActivityType) -> Unit,
-    day: DailyWeather,
-    modifier: Modifier = Modifier,
-) {
-    val listState = rememberLazyListState()
-    val selectedIndex = ActivityType.entries.indexOf(selectedActivity)
-
-    LaunchedEffect(selectedActivity) {
-        if (selectedIndex >= 0) {
-            listState.animateScrollToItem(selectedIndex)
-        }
-    }
-
-    LazyRow(
-        state = listState,
-        modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(Dimensions.SpaceS)
-    ) {
-        items(ActivityType.entries.toList()) { activity ->
-            val score = day.getSuitability(activity).score
-            FilterChip(
-                selected = activity == selectedActivity,
-                onClick = { onActivitySelected(activity) },
-                label = {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(Dimensions.SpaceXS)
-                    ) {
-                        Text(stringResource(activity.shortLabelResId))
-                        Text(
-                            text = score.toString(),
-                            style = MaterialTheme.typography.labelSmall,
-                            fontWeight = FontWeight.Bold,
-                            color = if (activity == selectedActivity) {
-                                MaterialTheme.colorScheme.onPrimaryContainer
-                            } else {
-                                SuitabilityColors.forScore(score)
-                            }
-                        )
-                    }
-                },
-                modifier = Modifier.height(Dimensions.ChipHeight),
-                colors = FilterChipDefaults.filterChipColors(
-                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer
-                )
-            )
         }
     }
 }
@@ -627,7 +572,7 @@ private fun getScoreFactors(day: DailyWeather, activityType: ActivityType): List
             ScoreFactor(
                 icon = Icons.Default.Cloud,
                 label = stringResource(R.string.cloud),
-                value = "${day.cloudCoverAvg}%",
+                value = day.cloudCoverAvg.formatCloudCover(),
                 isPositive = day.cloudCoverAvg >= 60
             )
         )
@@ -927,7 +872,7 @@ private fun ConditionsAtAGlance(
             ConditionTile(
                 icon = Icons.Default.Cloud,
                 title = stringResource(R.string.cloud),
-                primary = "${day.cloudCoverAvg}%",
+                primary = day.cloudCoverAvg.formatCloudCover(),
                 secondary = getCloudDescription(day.cloudCoverAvg),
                 backgroundColor = CloudTileBackground,
                 iconTint = CloudTileIcon,
