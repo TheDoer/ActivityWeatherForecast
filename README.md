@@ -1,170 +1,213 @@
 # Activity Weather Forecast
 
-A native Android app that helps users find the best days for outdoor and indoor activities based on weather forecasts.
+An Android app that helps users find the best days for activities based on weather forecasts. Search for a city, pick an activity (skiing, surfing, outdoor sightseeing, indoor activities), and see which days score highest.
 
-## Features
+## Functional requirements
 
-- **City Search**: Search for any city worldwide using the Open-Meteo Geocoding API
-- **7-Day Forecast**: View weather data for the next 7 days
-- **Activity Suitability Scores**: See how suitable each day is for:
-  - 🎿 **Skiing** — based on temperature, snow conditions, and wind
-  - 🏄 **Surfing** — based on wind speed, rain, and temperature
-  - 🚶 **Outdoor Sightseeing** — based on temperature, rain, UV index, and wind
-  - 🏛️ **Indoor Sightseeing** — inverse of outdoor conditions (bad weather = good indoor day)
-- **Activity Selector**: Toggle between activities to see which days are best
-- **Color-Coded Ratings**: Excellent (green), Good (lime), Fair (amber), Poor (red)
+- Search cities worldwide by name
+- Display 7-day weather forecast for selected city
+- Calculate suitability scores (0-100) for four activity types
+- Show color-coded ratings: Excellent, Good, Fair, Poor
+- Switch between activities to compare scores across days
+- Save favorite cities for quick access
+- Pull-to-refresh with "last updated" timestamp
+- Navigate to day detail for deeper weather breakdown
+
+## Non-functional requirements
+
+- Accessibility labels for TalkBack
+- Minimum 48dp touch targets
+- WCAG AA color contrast for rating labels
+- Centralized dimensions and string resources
+- Unit test coverage for ViewModels, UseCases, Mappers, Repositories
 
 ## Screenshots
 
-*Coming soon*
+| Search | Forecast | Day Detail |
+|--------|----------|------------|
+| ![Search](screenshots/search.png) | ![Forecast](screenshots/forecast.png) | ![Day Detail](screenshots/day_detail.png) |
 
-## How to Run
+## Download
+
+Download the APK from the [releases](https://github.com/TheDoer/ActivityWeatherForecast/releases) page, or build from source (see Running it below).
+
+## Architecture
+
+Clean Architecture with MVVM and unidirectional data flow.
+
+```
+app/src/main/kotlin/com/adonis/activityweatherforecast/
+├── data/           # API services, DTOs, mappers, repository implementations
+├── domain/         # Models, repository interfaces, use cases
+├── presentation/   # Screens, ViewModels, UI state, components, navigation
+└── di/             # Hilt modules
+```
+
+**Layers:**
+- **Domain** (innermost): Models, repository interfaces, use cases. No Android dependencies.
+- **Data**: Retrofit services, DTOs, mappers, repository implementations.
+- **Presentation**: Compose screens, ViewModels, UI state.
+
+## Why I built it this way
+
+**Route/Screen separation.** Each screen has a Route composable (ViewModel wiring, navigation args) and a Screen composable (stateless, previewable). This keeps UI testable and previews working without mocking ViewModels.
+
+**Single UiState per screen.** One immutable data class holds all screen state. The ViewModel exposes `StateFlow<UiState>`, the UI collects with `collectAsStateWithLifecycle()`. No scattered `mutableStateOf` calls, no inconsistent state.
+
+**Sealed Result type.** Repositories return `Result<T>` (Success or Error with typed `AppError`). The ViewModel handles both cases explicitly. No exceptions in the UI layer, no string error messages.
+
+**Typed errors.** `AppError` is a sealed class with Network, Server, Client, and Unknown subtypes. Each carries a message and optional details. The UI can show appropriate actions (retry for network, different message for server errors).
+
+**Favorites without being asked.** Weather apps are inherently repetitive — users check the same cities daily. Adding favorites demonstrates persistence patterns (Room, Flow, repository abstraction) and shows understanding of real user needs beyond literal requirements.
+
+**Surfing disclaimer over Marine API.** Surfing scores use wind/temperature/precipitation, not actual wave data. Rather than integrate Open-Meteo's Marine API (adds complexity, partial coverage), I added a disclaimer. Honest about limitations, pragmatic for a take-home scope.
+
+## Running it
 
 ```bash
-# Clone the repository
+# Clone
 git clone https://github.com/TheDoer/ActivityWeatherForecast.git
 cd ActivityWeatherForecast
 
-# Build and run
+# Build debug APK
 ./gradlew assembleDebug
 
-# Or open in Android Studio and run on device/emulator
+# Or open in Android Studio and run
 ```
+
+APK lands at `app/build/outputs/apk/debug/app-debug.apk`.
 
 **Requirements:**
 - Android Studio Hedgehog or later
 - JDK 21
 - Android device or emulator running API 26+
 
-## Architecture
+## Tests
 
-Clean Architecture with MVVM and Unidirectional Data Flow.
-
-```
-app/
-├── data/
-│   ├── api/            # Retrofit services, DTOs
-│   ├── mapper/         # DTO to domain model mappers
-│   └── repository/     # Repository implementations
-├── domain/
-│   ├── model/          # Business models (City, Forecast, etc.)
-│   ├── repository/     # Repository interfaces
-│   └── usecase/        # Business logic (SearchCities, GetForecast, etc.)
-├── presentation/
-│   ├── components/     # Reusable UI components
-│   ├── forecast/       # Forecast screen (ViewModel, UiState, Screen)
-│   ├── navigation/     # Type-safe navigation
-│   ├── search/         # Search screen (ViewModel, UiState, Screen)
-│   ├── ui/theme/       # Material 3 theming
-│   └── util/           # Formatting extensions
-└── di/                 # Hilt modules
+```bash
+# Run all unit tests
+./gradlew testDebugUnitTest
 ```
 
-### Key Patterns
+**Coverage:**
+- **Domain**: Use cases, model logic, suitability calculations
+- **Data**: Mappers (DTO → domain), repository implementations
+- **Presentation**: ViewModels with Turbine for StateFlow assertions
 
-- **Route Pattern**: Each screen has a Route composable (handles ViewModel) and a Screen composable (stateless, previewable)
-- **UiState**: Single immutable state object per screen for UDF
-- **Result Type**: Simple sealed class for Success/Error handling
-- **Type-Safe Navigation**: Using Kotlin Serialization for route arguments
+**Stack:** JUnit 5, MockK, Turbine, kotlinx-coroutines-test
 
-## Tech Stack
+## CI
+
+GitHub Actions (`.github/workflows/android.yml`) runs on every push and PR:
+
+1. Runs unit tests
+2. Builds debug APK
+3. Uploads APK as artifact
+
+## API
+
+Uses [Open-Meteo](https://open-meteo.com/) — free, no API key required.
+
+| Endpoint | Purpose |
+|----------|---------|
+| `GET /v1/search` | Geocoding: search cities by name |
+| `GET /v1/forecast` | Weather: 7-day forecast with daily aggregates |
+
+Search fires on submit with 300ms debounce, not on every keystroke. Keeps API usage reasonable and avoids rate limits.
+
+## Suitability algorithm
+
+Each activity scores 0-100 based on weighted weather factors. The algorithm runs in `ForecastMapper.kt` during the DTO-to-domain transformation.
+
+### Scoring breakdown by activity
+
+**Skiing** (100 points max)
+| Factor | Ideal Range | Points |
+|--------|-------------|--------|
+| Temperature | -10 to 0°C | 30 |
+| Snowfall | > 20cm | 40 |
+| Wind speed | < 10 km/h | 30 |
+
+The algorithm enforces a hard constraint: if snowfall < 1cm, the maximum score is 20 (Poor). Cold weather without fresh snow is not skiable. The API provides snowfall (new snow falling that day) but not snow depth (existing snow on the ground), so fresh snowfall is required for good scores.
+
+**Surfing** (100 points max)
+| Factor | Ideal Range | Points |
+|--------|-------------|--------|
+| Wind speed | 15-25 km/h | 40 |
+| Temperature | 20-30°C | 30 |
+| Precipitation | < 10% | 30 |
+
+Wind is weighted highest because moderate wind creates waves. This is a weather proxy, not actual surf data — the API does not provide wave height, swell period, or tide information. Users should check local surf reports for real conditions.
+
+**Outdoor Sightseeing** (100 points max)
+| Factor | Ideal Range | Points |
+|--------|-------------|--------|
+| Temperature | 18-26°C average | 25 |
+| Precipitation | < 10% | 25 |
+| Wind speed | < 15 km/h | 20 |
+| UV index | 3-6 | 15 |
+| Cloud cover | 10-40% | 15 |
+
+Uses average of min/max temperature. Partial clouds score higher than clear skies (more comfortable, better photos).
+
+**Indoor Sightseeing** (100 points max)
+| Factor | Scoring Logic | Points |
+|--------|---------------|--------|
+| Base score | Always starts at 50 | 50 |
+| Precipitation | > 70% adds 30 | 0-30 |
+| Cloud cover | > 80% adds 20 | 0-20 |
+
+Indoor sightseeing inverts the outdoor logic — bad weather makes indoor activities relatively more attractive. The 50-point base ensures indoor options are always at least "Fair" since museums and galleries are weather-independent.
+
+### Rating thresholds
+
+| Score | Rating | Color |
+|-------|--------|-------|
+| 80-100 | Excellent | Green |
+| 60-79 | Good | Blue |
+| 40-59 | Fair | Orange |
+| 0-39 | Poor | Red |
+
+### Design decisions
+
+**Why weighted factors instead of machine learning?** A simple weighted algorithm is interpretable and testable. Users can understand why a day scored high or low by looking at the weather breakdown. ML would be a black box, and there is no training data for "activity suitability" anyway.
+
+**Why are the weights what they are?** The weights reflect common sense about each activity. Skiing needs snow (highest weight). Surfing needs wind for waves (highest weight). Outdoor activities care most about not getting rained on. The specific numbers are tunable — the architecture supports adjusting them without changing the structure.
+
+**Why calculate scores in the mapper?** Scores are derived data that depends entirely on weather inputs. Calculating during mapping means the domain model always has scores attached — no separate calculation step, no risk of stale scores.
+
+## Known limitations
+
+| Limitation | Reason |
+|------------|--------|
+| No offline mode | Weather data is time-sensitive; caching stale forecasts could mislead users |
+| Light theme only | Dark mode was out of scope for initial version |
+| No logging/crash reporting | Not yet implemented (planned) |
+| Surfing scores are estimates | No wave data from API; uses weather proxies |
+
+## Tech stack
 
 | Category | Library |
 |----------|---------|
 | Language | Kotlin 2.1 |
-| UI | Jetpack Compose + Material 3 |
-| Architecture | Clean Architecture + MVVM + UDF |
-| DI | Hilt 2.53 |
-| Network | Retrofit 2.11 + OkHttp 4.12 |
-| Serialization | Kotlinx Serialization 1.7 |
-| Async | Coroutines 1.9 + Flow |
-| Navigation | Navigation Compose 2.8 (type-safe) |
-| Date/Time | Kotlinx Datetime 0.6 |
-| Testing | JUnit 5 + MockK 1.13 + Turbine 1.2 |
-
-## APIs
-
-Uses [Open-Meteo](https://open-meteo.com/) (free, no API key required):
-- **Geocoding API**: City search with fuzzy matching
-- **Forecast API**: 7-day weather forecasts with hourly/daily data
-
-## Suitability Algorithm
-
-Each activity has a scoring algorithm (0-100) based on weighted weather factors:
-
-**Skiing:**
-- Temperature below 5°C (30%)
-- Snowfall present (30%)
-- Low wind speed (20%)
-- Low precipitation probability (20%)
-
-**Surfing:**
-- Moderate wind 15-25 km/h (30%)
-- Warm temperature 18-28°C (25%)
-- Low rain probability (25%)
-- Good visibility (20%)
-
-**Outdoor Sightseeing:**
-- Pleasant temperature 15-25°C (30%)
-- Low precipitation (30%)
-- Low wind (20%)
-- Moderate UV (10%)
-- Low cloud cover (10%)
-
-**Indoor Sightseeing:**
-- Inverse of outdoor conditions
-- High rain/cloud = better indoor day
+| UI | Jetpack Compose, Material 3 |
+| Architecture | Clean Architecture, MVVM, UDF |
+| DI | Hilt |
+| Network | Retrofit, OkHttp, kotlinx-serialization |
+| Local Storage | Room |
+| Async | Coroutines, Flow |
+| Navigation | Navigation Compose (type-safe) |
+| Date/Time | kotlinx-datetime |
+| Testing | JUnit 5, MockK, Turbine |
 
 ## Assumptions
 
 | Decision | Rationale |
 |----------|-----------|
-| Score ranges | Excellent (80-100), Good (60-79), Fair (40-59), Poor (0-39) |
-| Debounced search | 300ms delay to reduce API calls |
-| No offline mode | Weather data is time-sensitive |
-| Light theme only | Dark mode out of scope for initial version |
-
-## Why Favorites?
-
-The brief did not request favorites, but I added this feature because weather apps have an inherently repetitive use case. Users typically check the same cities daily. Favorites reduce friction and demonstrate proficiency with local persistence (Room, Flow, repository pattern). See [DECISIONS.md](./DECISIONS.md) for full rationale.
-
-## Running Tests
-
-```bash
-# Run all unit tests
-./gradlew testDebugUnitTest
-
-# Run with test report
-./gradlew testDebugUnitTest --info
-```
-
-**Test Coverage:**
-- Domain layer: Use cases fully tested
-- Data layer: Mappers and repositories tested
-- Presentation layer: ViewModels tested with Turbine
-
-## CI/CD
-
-GitHub Actions workflow (`.github/workflows/android.yml`):
-1. Runs unit tests on every push/PR
-2. Builds debug APK
-3. Uploads APK as artifact
-
-## Project Structure
-
-```
-ActivityWeatherForecast/
-├── app/
-│   ├── src/
-│   │   ├── main/kotlin/com/adonis/activityweatherforecast/
-│   │   └── test/kotlin/com/adonis/activityweatherforecast/
-│   └── build.gradle.kts
-├── gradle/
-│   └── libs.versions.toml    # Version catalog
-├── .github/
-│   └── workflows/android.yml # CI workflow
-└── README.md
-```
+| 7-day forecast | Standard weather app scope; API supports up to 16 days but 7 is sufficient |
+| Four activities | Covers common use cases without overwhelming the UI |
+| No user accounts | Local-only favorites; no backend needed |
+| English only | Internationalization out of scope |
 
 ## License
 

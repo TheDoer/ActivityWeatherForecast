@@ -75,6 +75,7 @@ import com.adonis.activityweatherforecast.domain.model.ActivityType
 import com.adonis.activityweatherforecast.domain.model.AppError
 import com.adonis.activityweatherforecast.domain.model.City
 import com.adonis.activityweatherforecast.domain.model.DailyWeather
+import com.adonis.activityweatherforecast.domain.model.SuitabilityCalculator
 import com.adonis.activityweatherforecast.domain.model.SuitabilityRating
 import com.adonis.activityweatherforecast.presentation.components.ErrorView
 import com.adonis.activityweatherforecast.presentation.components.LoadingView
@@ -738,15 +739,13 @@ private val previewCity = City(
 
 private fun createPreviewDailyWeather(
     daysFromNow: Int,
-    skiingScore: Int,
-    surfingScore: Int,
-    outdoorScore: Int,
-    indoorScore: Int,
-    tempMax: Double = 20.0,
-    tempMin: Double = 12.0,
-    precipProb: Int = 20,
-    windSpeed: Double = 15.0,
-    cloudCover: Int = 40
+    tempMax: Double = 22.0,
+    tempMin: Double = 14.0,
+    precipProb: Int = 15,
+    windSpeed: Double = 18.0,
+    uvIndex: Double = 5.0,
+    cloudCover: Int = 30,
+    snowfall: Double = 0.0
 ): DailyWeather {
     val date = LocalDate(2024, 7, 15 + daysFromNow)
     return DailyWeather(
@@ -756,27 +755,30 @@ private fun createPreviewDailyWeather(
         precipitationProbability = precipProb,
         precipitationSum = 0.0,
         windSpeedMax = windSpeed,
-        uvIndexMax = 5.0,
+        uvIndexMax = uvIndex,
         cloudCoverAvg = cloudCover,
-        snowfallSum = 0.0,
+        snowfallSum = snowfall,
         weatherCode = 1,
-        suitabilityScores = mapOf(
-            ActivityType.SKIING to ActivitySuitability(ActivityType.SKIING, skiingScore),
-            ActivityType.SURFING to ActivitySuitability(ActivityType.SURFING, surfingScore),
-            ActivityType.OUTDOOR_SIGHTSEEING to ActivitySuitability(ActivityType.OUTDOOR_SIGHTSEEING, outdoorScore),
-            ActivityType.INDOOR_SIGHTSEEING to ActivitySuitability(ActivityType.INDOOR_SIGHTSEEING, indoorScore)
+        suitabilityScores = SuitabilityCalculator.calculateScores(
+            temperatureMax = tempMax,
+            temperatureMin = tempMin,
+            precipitationProbability = precipProb,
+            windSpeedMax = windSpeed,
+            uvIndexMax = uvIndex,
+            cloudCoverAvg = cloudCover,
+            snowfallSum = snowfall
         )
     )
 }
 
 private val previewDailyWeather = listOf(
-    createPreviewDailyWeather(0, skiingScore = 20, surfingScore = 65, outdoorScore = 85, indoorScore = 25),
-    createPreviewDailyWeather(1, skiingScore = 15, surfingScore = 70, outdoorScore = 90, indoorScore = 20),
-    createPreviewDailyWeather(2, skiingScore = 25, surfingScore = 55, outdoorScore = 60, indoorScore = 50, precipProb = 60),
-    createPreviewDailyWeather(3, skiingScore = 30, surfingScore = 45, outdoorScore = 45, indoorScore = 65, precipProb = 80),
-    createPreviewDailyWeather(4, skiingScore = 18, surfingScore = 75, outdoorScore = 78, indoorScore = 30),
-    createPreviewDailyWeather(5, skiingScore = 22, surfingScore = 60, outdoorScore = 72, indoorScore = 35),
-    createPreviewDailyWeather(6, skiingScore = 28, surfingScore = 50, outdoorScore = 55, indoorScore = 55, precipProb = 50)
+    createPreviewDailyWeather(0, tempMax = 24.0, tempMin = 16.0, precipProb = 5, windSpeed = 12.0, cloudCover = 20),
+    createPreviewDailyWeather(1, tempMax = 22.0, tempMin = 15.0, precipProb = 0, windSpeed = 8.0, cloudCover = 25),
+    createPreviewDailyWeather(2, tempMax = 18.0, tempMin = 12.0, precipProb = 75, windSpeed = 20.0, cloudCover = 85),
+    createPreviewDailyWeather(3, tempMax = 15.0, tempMin = 10.0, precipProb = 90, windSpeed = 35.0, cloudCover = 95),
+    createPreviewDailyWeather(4, tempMax = 26.0, tempMin = 18.0, precipProb = 10, windSpeed = 22.0, cloudCover = 15),
+    createPreviewDailyWeather(5, tempMax = 20.0, tempMin = 13.0, precipProb = 25, windSpeed = 15.0, cloudCover = 45),
+    createPreviewDailyWeather(6, tempMax = 19.0, tempMin = 12.0, precipProb = 40, windSpeed = 18.0, cloudCover = 70)
 )
 
 class ForecastUiStatePreviewProvider : PreviewParameterProvider<ForecastUiState> {
