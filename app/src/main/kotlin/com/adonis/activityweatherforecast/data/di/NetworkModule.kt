@@ -1,5 +1,6 @@
 package com.adonis.activityweatherforecast.data.di
 
+import com.adonis.activityweatherforecast.BuildConfig
 import com.adonis.activityweatherforecast.data.api.ForecastApi
 import com.adonis.activityweatherforecast.data.api.GeocodingApi
 import com.jakewharton.retrofit2.converter.kotlinx.serialization.asConverterFactory
@@ -28,16 +29,20 @@ object NetworkModule {
     @Provides
     @Singleton
     fun provideOkHttpClient(): OkHttpClient {
-        return OkHttpClient.Builder()
+        val builder = OkHttpClient.Builder()
             .connectTimeout(30, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
             .writeTimeout(30, TimeUnit.SECONDS)
-            .addInterceptor(
+
+        if (BuildConfig.DEBUG) {
+            builder.addInterceptor(
                 HttpLoggingInterceptor().apply {
-                    level = HttpLoggingInterceptor.Level.BODY
+                    level = HttpLoggingInterceptor.Level.BASIC
                 }
             )
-            .build()
+        }
+
+        return builder.build()
     }
 
     @Provides

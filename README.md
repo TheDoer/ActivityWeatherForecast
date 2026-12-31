@@ -204,38 +204,26 @@ The app uses a centralized logging abstraction (`util/logging/`) with auto-gener
 
 ```kotlin
 // Usage - errors with exceptions at repository/service boundaries
-Log.error("Failed to fetch forecast for ${city.name}", exception)
+// Messages are static text: never log user input (search queries, city names)
+Log.error("Failed to fetch forecast", exception)
 
 // Tags are auto-generated from the calling class name
-// Debug/verbose logs are suppressed in release builds
+// Verbose/debug/info/warn are suppressed in release builds; errors always go out
 ```
 
 **Architecture:**
 - `ILogger` interface for testability and swappable implementations
 - `TimberLogger` implementation using Timber under the hood
 - `Log` facade with auto-generated tags from stack trace
+- `ReleaseTree` in release builds, which keeps errors only
 
 **Why this pattern?**
-- **Single modification point**: Adding Crashlytics requires changing only `Log.error()` to forward exceptions
+- **Single modification point**: Adding Crashlytics requires changing only `ReleaseTree` to forward errors
 - **Errors-only approach**: Logs what failed, not what worked — keeps crash reports focused
 - **Auto-generated tags**: Class names appear in logs without manual tag maintenance
-- **Debug isolation**: Verbose logging never reaches production
+- **No user input in logs**: Repository boundaries log static messages; HTTP traffic is logged only in debug builds, at BASIC level
 
-**Adding Crashlytics later:**
-
-```kotlin
-// 1. Add CrashlyticsAdapter
-class CrashlyticsAdapter {
-    fun recordException(exception: Throwable) {
-        FirebaseCrashlytics.getInstance().recordException(exception)
-    }
-}
-
-// 2. Wire it in Log.init() — existing Log.error() calls automatically report
-Log.init(TimberLogger(), crashlytics = CrashlyticsAdapter(), isDebug = BuildConfig.DEBUG)
-```
-
-No changes needed to repositories, ViewModels, or services — they already call `Log.error()` at failure points.
+**Adding Crashlytics later:** forward errors inside `ReleaseTree.log()` to `FirebaseCrashlytics.recordException()`. No changes needed to repositories, ViewModels, or services — they already call `Log.error()` at failure points.
 
 ## Tech stack
 

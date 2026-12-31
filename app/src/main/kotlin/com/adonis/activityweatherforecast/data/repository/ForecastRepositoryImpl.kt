@@ -21,7 +21,7 @@ class ForecastRepositoryImpl @Inject constructor(
             )
             Result.Success(response.toDomain(city))
         } catch (e: Exception) {
-            Log.error("Failed to fetch forecast for ${city.name}", e)
+            Log.error("Failed to fetch forecast", e)
             Result.fromException(e)
         }
     }
