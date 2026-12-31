@@ -171,6 +171,54 @@ class ForecastMapperTest {
         )
     }
 
+    @Test
+    fun `null precipitation probability maps to zero`() {
+        val base = createForecastDto(days = 1)
+        val dto = base.copy(daily = base.daily.copy(precipitationProbability = null))
+
+        val day = dto.toDomain(testCity).dailyWeather[0]
+
+        assertEquals(0, day.precipitationProbability)
+    }
+
+    @Test
+    fun `null elements in daily arrays map to defaults`() {
+        val base = createForecastDto(days = 1)
+        val dto = base.copy(
+            daily = base.daily.copy(
+                temperatureMax = listOf(null),
+                precipitationProbability = listOf(null),
+                windSpeedMax = listOf(null),
+                weatherCode = listOf(null),
+            )
+        )
+
+        val day = dto.toDomain(testCity).dailyWeather[0]
+
+        assertEquals(0.0, day.temperatureMax)
+        assertEquals(0, day.precipitationProbability)
+        assertEquals(0.0, day.windSpeedMax)
+        assertEquals(0, day.weatherCode)
+    }
+
+    @Test
+    fun `arrays shorter than time map missing days to defaults`() {
+        val base = createForecastDto(days = 3)
+        val dto = base.copy(
+            daily = base.daily.copy(
+                temperatureMax = listOf(25.0),
+                snowfallSum = listOf(0.0),
+            )
+        )
+
+        val forecast = dto.toDomain(testCity)
+
+        assertEquals(3, forecast.dailyWeather.size)
+        assertEquals(25.0, forecast.dailyWeather[0].temperatureMax)
+        assertEquals(0.0, forecast.dailyWeather[1].temperatureMax)
+        assertEquals(0.0, forecast.dailyWeather[2].snowfallSum)
+    }
+
     private fun createForecastDto(
         days: Int,
         tempMax: Double = 25.0,

@@ -43,6 +43,7 @@ For this exercise, all four activities are shown for all locations, with scores 
 | **Timezone handling** | Forecasts displayed for the searched location's local time. |
 | **API errors show retry option** | Network failures are transient; user can retry. |
 | **No API key required** | Open-Meteo free tier doesn't require authentication. |
+| **Missing weather values default to 0** | Open-Meteo can return null or omit values (e.g. precipitation probability) for some locations. The mapper defaults missing values to 0 instead of crashing, so partial responses still produce a forecast. |
 
 ### Search Behavior (Verified from Open-Meteo Documentation)
 

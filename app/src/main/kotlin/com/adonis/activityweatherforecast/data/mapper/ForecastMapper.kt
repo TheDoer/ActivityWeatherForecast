@@ -9,25 +9,35 @@ import kotlinx.datetime.LocalDate
 
 fun ForecastResponseDto.toDomain(city: City): Forecast {
     val dailyWeather = daily.time.indices.map { index ->
+        val temperatureMax = daily.temperatureMax.getOrNull(index) ?: 0.0
+        val temperatureMin = daily.temperatureMin.getOrNull(index) ?: 0.0
+        val precipitationProbability = daily.precipitationProbability?.getOrNull(index) ?: 0
+        val precipitationSum = daily.precipitationSum.getOrNull(index) ?: 0.0
+        val windSpeedMax = daily.windSpeedMax.getOrNull(index) ?: 0.0
+        val uvIndexMax = daily.uvIndexMax.getOrNull(index) ?: 0.0
+        val cloudCoverAvg = daily.cloudCoverMean.getOrNull(index) ?: 0
+        val snowfallSum = daily.snowfallSum.getOrNull(index) ?: 0.0
+        val weatherCode = daily.weatherCode.getOrNull(index) ?: 0
+
         DailyWeather(
             date = LocalDate.parse(daily.time[index]),
-            temperatureMax = daily.temperatureMax[index],
-            temperatureMin = daily.temperatureMin[index],
-            precipitationProbability = daily.precipitationProbability[index],
-            precipitationSum = daily.precipitationSum[index],
-            windSpeedMax = daily.windSpeedMax[index],
-            uvIndexMax = daily.uvIndexMax[index],
-            cloudCoverAvg = daily.cloudCoverMean[index],
-            snowfallSum = daily.snowfallSum[index],
-            weatherCode = daily.weatherCode[index],
+            temperatureMax = temperatureMax,
+            temperatureMin = temperatureMin,
+            precipitationProbability = precipitationProbability,
+            precipitationSum = precipitationSum,
+            windSpeedMax = windSpeedMax,
+            uvIndexMax = uvIndexMax,
+            cloudCoverAvg = cloudCoverAvg,
+            snowfallSum = snowfallSum,
+            weatherCode = weatherCode,
             suitabilityScores = SuitabilityCalculator.calculateScores(
-                temperatureMax = daily.temperatureMax[index],
-                temperatureMin = daily.temperatureMin[index],
-                precipitationProbability = daily.precipitationProbability[index],
-                windSpeedMax = daily.windSpeedMax[index],
-                uvIndexMax = daily.uvIndexMax[index],
-                cloudCoverAvg = daily.cloudCoverMean[index],
-                snowfallSum = daily.snowfallSum[index],
+                temperatureMax = temperatureMax,
+                temperatureMin = temperatureMin,
+                precipitationProbability = precipitationProbability,
+                windSpeedMax = windSpeedMax,
+                uvIndexMax = uvIndexMax,
+                cloudCoverAvg = cloudCoverAvg,
+                snowfallSum = snowfallSum,
             ),
         )
     }
