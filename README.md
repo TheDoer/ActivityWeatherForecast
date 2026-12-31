@@ -130,6 +130,10 @@ GitHub Actions (`.github/workflows/android.yml`) runs on every push and PR:
 3. Builds debug and release APKs
 4. Uploads test, coverage, and lint reports plus the debug APK as artifacts
 
+### Releases
+
+Versions are driven by tags. Pushing a semver tag (`v1.0.0`, `v1.1.0`, …) runs the release workflow (`.github/workflows/release.yml`): the tag (without the `v`) becomes the app's `versionName`, `versionCode` is taken from the CI run number so it always increases, the unit tests run, and a GitHub Release is published with the debug APK attached. Local and branch builds default to `versionName 1.0.0` / `versionCode 1` (override with `-PappVersionName` / `-PappVersionCode`). Release APKs are signed locally rather than in CI: copy `keystore.properties.example` to `keystore.properties` (gitignored), point it at a local keystore, and `./gradlew assembleRelease -PappVersionName=<version> -PappVersionCode=<code>` produces a signed, installable APK whose version matches the release. To cut a new version: push the next semver tag.
+
 ## API
 
 Uses [Open-Meteo](https://open-meteo.com/) — free, no API key required.
