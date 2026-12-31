@@ -2,11 +2,11 @@ package com.adonis.activityweatherforecast.data.repository
 
 import com.adonis.activityweatherforecast.data.api.ForecastApi
 import com.adonis.activityweatherforecast.data.mapper.toDomain
-import com.adonis.activityweatherforecast.domain.model.AppError
 import com.adonis.activityweatherforecast.domain.model.City
 import com.adonis.activityweatherforecast.domain.model.Forecast
 import com.adonis.activityweatherforecast.domain.model.Result
 import com.adonis.activityweatherforecast.domain.repository.ForecastRepository
+import com.adonis.activityweatherforecast.util.logging.Log
 import javax.inject.Inject
 
 class ForecastRepositoryImpl @Inject constructor(
@@ -19,9 +19,9 @@ class ForecastRepositoryImpl @Inject constructor(
                 latitude = city.latitude,
                 longitude = city.longitude,
             )
-            val forecast = response.toDomain(city)
-            Result.Success(forecast)
+            Result.Success(response.toDomain(city))
         } catch (e: Exception) {
+            Log.error("Failed to fetch forecast for ${city.name}", e)
             Result.fromException(e)
         }
     }

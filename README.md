@@ -182,8 +182,46 @@ Indoor sightseeing inverts the outdoor logic — bad weather makes indoor activi
 |------------|--------|
 | No offline mode | Weather data is time-sensitive; caching stale forecasts could mislead users |
 | Light theme only | Dark mode was out of scope for initial version |
-| No logging/crash reporting | Not yet implemented (planned) |
 | Surfing scores are estimates | No wave data from API; uses weather proxies |
+
+## Logging
+
+The app uses a centralized logging abstraction (`util/logging/`) with auto-generated tags and Crashlytics-ready architecture:
+
+```kotlin
+// Usage - errors with exceptions at repository/service boundaries
+Log.error("Failed to fetch forecast for ${city.name}", exception)
+
+// Tags are auto-generated from the calling class name
+// Debug/verbose logs are suppressed in release builds
+```
+
+**Architecture:**
+- `ILogger` interface for testability and swappable implementations
+- `TimberLogger` implementation using Timber under the hood
+- `Log` facade with auto-generated tags from stack trace
+
+**Why this pattern?**
+- **Single modification point**: Adding Crashlytics requires changing only `Log.error()` to forward exceptions
+- **Errors-only approach**: Logs what failed, not what worked — keeps crash reports focused
+- **Auto-generated tags**: Class names appear in logs without manual tag maintenance
+- **Debug isolation**: Verbose logging never reaches production
+
+**Adding Crashlytics later:**
+
+```kotlin
+// 1. Add CrashlyticsAdapter
+class CrashlyticsAdapter {
+    fun recordException(exception: Throwable) {
+        FirebaseCrashlytics.getInstance().recordException(exception)
+    }
+}
+
+// 2. Wire it in Log.init() — existing Log.error() calls automatically report
+Log.init(TimberLogger(), crashlytics = CrashlyticsAdapter(), isDebug = BuildConfig.DEBUG)
+```
+
+No changes needed to repositories, ViewModels, or services — they already call `Log.error()` at failure points.
 
 ## Tech stack
 
@@ -199,6 +237,7 @@ Indoor sightseeing inverts the outdoor logic — bad weather makes indoor activi
 | Navigation | Navigation Compose (type-safe) |
 | Date/Time | kotlinx-datetime |
 | Testing | JUnit 5, MockK, Turbine |
+| Logging | Timber (via abstraction layer) |
 
 ## Assumptions
 

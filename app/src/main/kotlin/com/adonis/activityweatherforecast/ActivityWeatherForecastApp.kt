@@ -1,7 +1,23 @@
 package com.adonis.activityweatherforecast
 
 import android.app.Application
+import com.adonis.activityweatherforecast.util.logging.Log
+import com.adonis.activityweatherforecast.util.logging.TimberLogger
 import dagger.hilt.android.HiltAndroidApp
+import timber.log.Timber
 
 @HiltAndroidApp
-class ActivityWeatherForecastApp : Application()
+class ActivityWeatherForecastApp : Application() {
+
+    override fun onCreate() {
+        super.onCreate()
+        initializeLogging()
+    }
+
+    private fun initializeLogging() {
+        if (BuildConfig.DEBUG) {
+            Timber.plant(Timber.DebugTree())
+        }
+        Log.init(TimberLogger(), BuildConfig.DEBUG)
+    }
+}
