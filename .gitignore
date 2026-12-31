@@ -86,3 +86,7 @@ docs/
 
 # AI tooling
 .kiro/
+# Signing (local only, never commit)
+keystore.properties
+*.keystore
+*.jks
