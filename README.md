@@ -33,7 +33,7 @@ In order of use — search for a city, pick a result, compare the 7-day ranking,
 |---------------|-------------------------------|--------------|
 | ![Day detail](screenshots/day-detail.png) | ![Day detail conditions](screenshots/day-detail-conditions.png) | ![Favorites](screenshots/favorites.png) |
 
-Screenshots show Moscow in winter: a 100/100 indoor sightseeing day (overcast, snow), the 7-day activity ranking, and day detail with score factors and cross-activity comparison.
+Screenshots show Moscow in winter: the 7 day forecast ranked Best first for skiing (Saturday is the best day at 75/100), the day detail score ring with the factors behind the score, and cross activity comparison.
 
 ## Download
 
