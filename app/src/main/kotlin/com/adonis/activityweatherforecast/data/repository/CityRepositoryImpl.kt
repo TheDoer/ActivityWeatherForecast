@@ -2,10 +2,10 @@ package com.adonis.activityweatherforecast.data.repository
 
 import com.adonis.activityweatherforecast.data.api.GeocodingApi
 import com.adonis.activityweatherforecast.data.mapper.toDomain
-import com.adonis.activityweatherforecast.domain.model.AppError
 import com.adonis.activityweatherforecast.domain.model.City
 import com.adonis.activityweatherforecast.domain.model.Result
 import com.adonis.activityweatherforecast.domain.repository.CityRepository
+import com.adonis.activityweatherforecast.util.logging.Log
 import javax.inject.Inject
 
 class CityRepositoryImpl @Inject constructor(
@@ -18,6 +18,7 @@ class CityRepositoryImpl @Inject constructor(
             val cities = response.results?.toDomain() ?: emptyList()
             Result.Success(cities)
         } catch (e: Exception) {
+            Log.error("City search failed for query: $query", e)
             Result.fromException(e)
         }
     }

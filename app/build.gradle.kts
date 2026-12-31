@@ -42,6 +42,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     packaging {
@@ -96,6 +97,9 @@ dependencies {
     implementation(libs.okhttp)
     implementation(libs.okhttp.logging)
     implementation(libs.retrofit.kotlinx.serialization)
+
+    // Logging
+    implementation(libs.timber)
 
     // Unit Testing
     testImplementation(libs.junit)
