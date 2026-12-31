@@ -104,13 +104,31 @@ APK lands at `app/build/outputs/apk/debug/app-debug.apk`.
 
 **Stack:** JUnit 5, MockK, Turbine, kotlinx-coroutines-test
 
+### Test coverage (JaCoCo, debug unit tests)
+
+```bash
+./gradlew jacocoTestReport
+# Report: app/build/reports/jacoco/jacocoTestReport/html/index.html
+```
+
+Compose UI (screens, components, theme, navigation) is excluded from the coverage scope — it is verified manually on device, and instrumented Compose tests are a known gap. All logic stays in scope, and CI enforces a **75% line-coverage minimum** over it with `jacocoTestCoverageVerification` (also run by `./gradlew check`):
+
+| Area | Line coverage |
+|------|---------------|
+| Domain model (scoring, models) | 89% |
+| Data mappers & use cases | 100% |
+| ViewModels & UI state | 76–100% |
+| Repositories & logging | ~55% |
+| **Overall (Compose UI excluded)** | **76%** |
+
 ## CI
 
 GitHub Actions (`.github/workflows/android.yml`) runs on every push and PR:
 
-1. Runs unit tests
-2. Builds debug APK
-3. Uploads APK as artifact
+1. Runs unit tests, generates the JaCoCo coverage report, and verifies the 75% coverage minimum
+2. Runs Android lint
+3. Builds debug and release APKs
+4. Uploads test, coverage, and lint reports plus the debug APK as artifacts
 
 ## API
 
