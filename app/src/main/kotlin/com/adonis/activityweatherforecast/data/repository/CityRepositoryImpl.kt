@@ -18,7 +18,7 @@ class CityRepositoryImpl @Inject constructor(
             val cities = response.results?.toDomain() ?: emptyList()
             Result.Success(cities)
         } catch (e: Exception) {
-            Log.error("City search failed for query: $query", e)
+            Log.error("City search failed", e)
             Result.fromException(e)
         }
     }
