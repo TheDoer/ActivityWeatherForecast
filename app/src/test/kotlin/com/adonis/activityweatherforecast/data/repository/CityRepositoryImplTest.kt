@@ -7,8 +7,10 @@ import com.adonis.activityweatherforecast.domain.model.Result
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -70,6 +72,15 @@ class CityRepositoryImplTest {
         assertTrue(result is Result.Error)
         // IOException is mapped to Network error with standard message
         assertEquals("Network error. Check your connection.", (result as Result.Error).message)
+    }
+
+    @Test
+    fun `searchCities rethrows CancellationException instead of mapping it to Error`() = runTest {
+        coEvery { geocodingApi.searchCities(name = "test") } throws CancellationException()
+
+        assertThrows<CancellationException> {
+            repository.searchCities("test")
+        }
     }
 
     @Test
