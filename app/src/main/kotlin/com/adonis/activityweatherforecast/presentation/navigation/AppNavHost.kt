@@ -7,8 +7,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
-import com.adonis.activityweatherforecast.domain.model.ActivitySuitability
 import com.adonis.activityweatherforecast.domain.model.ActivityType
+import com.adonis.activityweatherforecast.domain.model.SuitabilityCalculator
 import com.adonis.activityweatherforecast.domain.model.City
 import com.adonis.activityweatherforecast.domain.model.DailyWeather
 import com.adonis.activityweatherforecast.presentation.daydetail.DayDetailRoute
@@ -49,10 +49,6 @@ data class DayDetailDestination(
     val cloudCoverAvg: Int,
     val snowfallSum: Double,
     val weatherCode: Int,
-    val skiingScore: Int,
-    val surfingScore: Int,
-    val outdoorScore: Int,
-    val indoorScore: Int,
     val selectedActivity: String,
 )
 
@@ -117,10 +113,6 @@ fun AppNavHost(
                             cloudCoverAvg = day.cloudCoverAvg,
                             snowfallSum = day.snowfallSum,
                             weatherCode = day.weatherCode,
-                            skiingScore = day.getSuitability(ActivityType.SKIING).score,
-                            surfingScore = day.getSuitability(ActivityType.SURFING).score,
-                            outdoorScore = day.getSuitability(ActivityType.OUTDOOR_SIGHTSEEING).score,
-                            indoorScore = day.getSuitability(ActivityType.INDOOR_SIGHTSEEING).score,
                             selectedActivity = selectedActivity.name
                         )
                     )
@@ -149,11 +141,15 @@ fun AppNavHost(
                 cloudCoverAvg = destination.cloudCoverAvg,
                 snowfallSum = destination.snowfallSum,
                 weatherCode = destination.weatherCode,
-                suitabilityScores = mapOf(
-                    ActivityType.SKIING to ActivitySuitability(ActivityType.SKIING, destination.skiingScore),
-                    ActivityType.SURFING to ActivitySuitability(ActivityType.SURFING, destination.surfingScore),
-                    ActivityType.OUTDOOR_SIGHTSEEING to ActivitySuitability(ActivityType.OUTDOOR_SIGHTSEEING, destination.outdoorScore),
-                    ActivityType.INDOOR_SIGHTSEEING to ActivitySuitability(ActivityType.INDOOR_SIGHTSEEING, destination.indoorScore)
+                // The route carries weather values only, so rebuild the full suitability (factors + reason) here.
+                suitabilityScores = SuitabilityCalculator.calculateScores(
+                    temperatureMax = destination.temperatureMax,
+                    temperatureMin = destination.temperatureMin,
+                    precipitationProbability = destination.precipitationProbability,
+                    windSpeedMax = destination.windSpeedMax,
+                    uvIndexMax = destination.uvIndexMax,
+                    cloudCoverAvg = destination.cloudCoverAvg,
+                    snowfallSum = destination.snowfallSum
                 )
             )
 

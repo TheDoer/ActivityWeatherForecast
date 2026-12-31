@@ -85,6 +85,7 @@
     <string name="why_this_score">Why this score?</string>
     <string name="what_affects_score">What affects the score</string>
     <string name="score_out_of_100">out of 100</string>
+    <string name="score_base">Indoor base</string>
     <string name="high">High</string>
     <string name="low">Low</string>
     <string name="compare_activities">Compare activities</string>
