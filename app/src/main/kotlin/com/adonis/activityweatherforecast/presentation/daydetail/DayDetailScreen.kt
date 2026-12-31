@@ -190,6 +190,7 @@ fun DayDetailScreen(
                     day = day,
                     suitability = suitability,
                     activityType = selectedActivity,
+                    isBestDay = uiState.isBestDay,
                     modifier = Modifier.padding(horizontal = Dimensions.SpaceL)
                 )
             }
@@ -232,6 +233,7 @@ private fun HeroScoreCard(
     day: DailyWeather,
     suitability: ActivitySuitability,
     activityType: ActivityType,
+    isBestDay: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val scoreColor = SuitabilityColors.forRating(suitability.rating)
@@ -284,6 +286,37 @@ private fun HeroScoreCard(
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                    if (isBestDay) {
+                        val isBestAvailableOnly =
+                            suitability.score < SuitabilityRating.GOOD.minScore
+                        val badgeColor = if (isBestAvailableOnly) {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        } else {
+                            scoreColor
+                        }
+                        Spacer(modifier = Modifier.height(Dimensions.SpaceS))
+                        Surface(
+                            shape = RoundedCornerShape(Dimensions.Space5XL),
+                            color = badgeColor.copy(alpha = 0.12f)
+                        ) {
+                            Text(
+                                text = stringResource(
+                                    if (isBestAvailableOnly) {
+                                        R.string.best_available_day
+                                    } else {
+                                        R.string.best_day_label
+                                    }
+                                ),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = badgeColor,
+                                modifier = Modifier.padding(
+                                    horizontal = Dimensions.SpaceS,
+                                    vertical = Dimensions.SpaceXXS
+                                )
+                            )
+                        }
+                    }
                 }
 
                 WeatherIllustration(

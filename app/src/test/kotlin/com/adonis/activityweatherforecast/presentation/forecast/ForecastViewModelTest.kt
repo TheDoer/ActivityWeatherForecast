@@ -152,6 +152,15 @@ class ForecastViewModelTest {
     }
 
     @Test
+    fun `onSortOrderSelected updates sort order`() {
+        viewModel = ForecastViewModel(getForecastUseCase, favoritesRepository, savedStateHandle)
+
+        viewModel.onSortOrderSelected(ForecastSortOrder.BEST_FIRST)
+
+        assertEquals(ForecastSortOrder.BEST_FIRST, viewModel.uiState.value.sortOrder)
+    }
+
+    @Test
     fun `onRetry refetches forecast for current city`() = runTest {
         coEvery { getForecastUseCase(testCity) } returns Result.Error(AppError.Network())
         viewModel = ForecastViewModel(getForecastUseCase, favoritesRepository, savedStateHandle)

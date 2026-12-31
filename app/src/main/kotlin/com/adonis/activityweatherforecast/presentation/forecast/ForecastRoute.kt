@@ -14,7 +14,7 @@ import com.adonis.activityweatherforecast.domain.model.DailyWeather
 fun ForecastRoute(
     city: City,
     onBackClick: () -> Unit,
-    onDayClick: (DailyWeather, ActivityType, Boolean) -> Unit,
+    onDayClick: (DailyWeather, ActivityType, Boolean, Set<ActivityType>) -> Unit,
     modifier: Modifier = Modifier,
     viewModel: ForecastViewModel = hiltViewModel(),
 ) {
@@ -27,8 +27,16 @@ fun ForecastRoute(
     ForecastScreen(
         uiState = uiState,
         onActivitySelected = viewModel::onActivitySelected,
+        onSortOrderSelected = viewModel::onSortOrderSelected,
         onBackClick = onBackClick,
-        onDayClick = { day -> onDayClick(day, uiState.selectedActivity, uiState.isFavorite) },
+        onDayClick = { day ->
+            onDayClick(
+                day,
+                uiState.selectedActivity,
+                uiState.isFavorite,
+                uiState.bestActivitiesFor(day)
+            )
+        },
         onRetry = viewModel::onRetry,
         onToggleFavorite = viewModel::toggleFavorite,
         onRefresh = viewModel::onRefresh,

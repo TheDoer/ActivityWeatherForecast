@@ -60,7 +60,81 @@ class ForecastUiStateTest {
     }
 
     @Test
-    fun `bestDay returns day with highest score for selected activity`() {
+    fun `displayedDays defaults to best first order`() {
+        val day1 = createDailyWeather(LocalDate(2024, 1, 15), outdoorScore = 60)
+        val day2 = createDailyWeather(LocalDate(2024, 1, 16), outdoorScore = 90)
+        val day3 = createDailyWeather(LocalDate(2024, 1, 17), outdoorScore = 75)
+
+        val state = ForecastUiState(
+            city = testCity,
+            dailyWeather = listOf(day2, day3, day1),
+            selectedActivity = ActivityType.OUTDOOR_SIGHTSEEING
+        )
+
+        assertEquals(
+            listOf(LocalDate(2024, 1, 16), LocalDate(2024, 1, 17), LocalDate(2024, 1, 15)),
+            state.displayedDays.map { it.date }
+        )
+    }
+
+    @Test
+    fun `displayedDays by date returns chronological order`() {
+        val day1 = createDailyWeather(LocalDate(2024, 1, 15), outdoorScore = 60)
+        val day2 = createDailyWeather(LocalDate(2024, 1, 16), outdoorScore = 90)
+        val day3 = createDailyWeather(LocalDate(2024, 1, 17), outdoorScore = 75)
+
+        val state = ForecastUiState(
+            city = testCity,
+            dailyWeather = listOf(day2, day3, day1),
+            selectedActivity = ActivityType.OUTDOOR_SIGHTSEEING,
+            sortOrder = ForecastSortOrder.BY_DATE
+        )
+
+        assertEquals(
+            listOf(LocalDate(2024, 1, 15), LocalDate(2024, 1, 16), LocalDate(2024, 1, 17)),
+            state.displayedDays.map { it.date }
+        )
+    }
+
+    @Test
+    fun `displayedDays best first sorts by score descending with date tie break`() {
+        val day1 = createDailyWeather(LocalDate(2024, 1, 15), outdoorScore = 75)
+        val day2 = createDailyWeather(LocalDate(2024, 1, 16), outdoorScore = 90)
+        val day3 = createDailyWeather(LocalDate(2024, 1, 17), outdoorScore = 75)
+
+        val state = ForecastUiState(
+            city = testCity,
+            dailyWeather = listOf(day1, day2, day3),
+            selectedActivity = ActivityType.OUTDOOR_SIGHTSEEING,
+            sortOrder = ForecastSortOrder.BEST_FIRST
+        )
+
+        assertEquals(
+            listOf(LocalDate(2024, 1, 16), LocalDate(2024, 1, 15), LocalDate(2024, 1, 17)),
+            state.displayedDays.map { it.date }
+        )
+    }
+
+    @Test
+    fun `displayedDays best first re-ranks when activity changes`() {
+        val day1 = createDailyWeather(LocalDate(2024, 1, 15), outdoorScore = 90)
+        val day2 = createDailyWeather(LocalDate(2024, 1, 16), outdoorScore = 60)
+
+        val state = ForecastUiState(
+            city = testCity,
+            dailyWeather = listOf(day1, day2),
+            selectedActivity = ActivityType.SKIING,
+            sortOrder = ForecastSortOrder.BEST_FIRST
+        )
+
+        assertEquals(
+            listOf(LocalDate(2024, 1, 15), LocalDate(2024, 1, 16)),
+            state.displayedDays.map { it.date }
+        )
+    }
+
+    @Test
+    fun `bestDayFor returns day with highest score for the activity`() {
         val day1 = createDailyWeather(LocalDate(2024, 1, 15), outdoorScore = 60)
         val day2 = createDailyWeather(LocalDate(2024, 1, 16), outdoorScore = 90)
 
@@ -70,14 +144,66 @@ class ForecastUiStateTest {
             selectedActivity = ActivityType.OUTDOOR_SIGHTSEEING
         )
 
-        assertEquals(90, state.bestDay?.getSuitability(ActivityType.OUTDOOR_SIGHTSEEING)?.score)
+        val bestDay = state.bestDayFor(ActivityType.OUTDOOR_SIGHTSEEING)
+
+        assertEquals(90, bestDay?.getSuitability(ActivityType.OUTDOOR_SIGHTSEEING)?.score)
     }
 
     @Test
-    fun `bestDay is null when no daily weather`() {
+    fun `bestActivitiesFor returns activities this day is best for`() {
+        val day1 = createDailyWeather(LocalDate(2024, 1, 15), outdoorScore = 60)
+        val day2 = createDailyWeather(LocalDate(2024, 1, 16), outdoorScore = 90)
+
+        val state = ForecastUiState(
+            city = testCity,
+            dailyWeather = listOf(day1, day2),
+            selectedActivity = ActivityType.OUTDOOR_SIGHTSEEING
+        )
+
+        assertEquals(
+            setOf(ActivityType.OUTDOOR_SIGHTSEEING),
+            state.bestActivitiesFor(day2)
+        )
+        assertEquals(
+            setOf(
+                ActivityType.SKIING,
+                ActivityType.SURFING,
+                ActivityType.INDOOR_SIGHTSEEING,
+            ),
+            state.bestActivitiesFor(day1)
+        )
+    }
+
+    @Test
+    fun `badgeFor returns BestDay for a good best day and BestAvailable for a poor one`() {
+        val poorDay1 = createDailyWeather(LocalDate(2024, 1, 15), outdoorScore = 20)
+        val poorDay2 = createDailyWeather(LocalDate(2024, 1, 16), outdoorScore = 35)
+        val poorState = ForecastUiState(
+            city = testCity,
+            dailyWeather = listOf(poorDay1, poorDay2),
+            selectedActivity = ActivityType.OUTDOOR_SIGHTSEEING
+        )
+
+        assertEquals(
+            BestDayBadge.BEST_AVAILABLE,
+            poorState.badgeFor(poorDay2, ActivityType.OUTDOOR_SIGHTSEEING)
+        )
+        assertEquals(null, poorState.badgeFor(poorDay1, ActivityType.OUTDOOR_SIGHTSEEING))
+
+        val goodDay = createDailyWeather(LocalDate(2024, 1, 17), outdoorScore = 85)
+        val goodState = poorState.copy(dailyWeather = listOf(poorDay1, goodDay))
+
+        assertEquals(
+            BestDayBadge.BEST_DAY,
+            goodState.badgeFor(goodDay, ActivityType.OUTDOOR_SIGHTSEEING)
+        )
+    }
+
+    @Test
+    fun `bestDayFor is null when no daily weather`() {
         val state = ForecastUiState(city = testCity, dailyWeather = emptyList())
 
-        assertNull(state.bestDay)
+        assertNull(state.bestDayFor(ActivityType.OUTDOOR_SIGHTSEEING))
     }
 
     @Test
