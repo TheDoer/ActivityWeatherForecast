@@ -24,14 +24,23 @@ class DayDetailViewModel @Inject constructor(
     private var city: City? = null
     private var initialized = false
 
-    fun initialize(city: City, initialFavorite: Boolean, initialActivity: ActivityType) {
+    fun initialize(
+        city: City,
+        initialFavorite: Boolean,
+        initialActivity: ActivityType,
+        bestForActivities: Set<ActivityType> = emptySet(),
+    ) {
         if (initialized) {
             return
         }
         initialized = true
         this.city = city
         _uiState.update {
-            it.copy(selectedActivity = initialActivity, isFavorite = initialFavorite)
+            it.copy(
+                selectedActivity = initialActivity,
+                isFavorite = initialFavorite,
+                bestForActivities = bestForActivities
+            )
         }
 
         viewModelScope.launch {

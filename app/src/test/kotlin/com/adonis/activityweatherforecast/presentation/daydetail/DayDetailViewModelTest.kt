@@ -60,6 +60,23 @@ class DayDetailViewModelTest {
     }
 
     @Test
+    fun `isBestDay follows the selected activity`() = runTest(testDispatcher) {
+        val viewModel = DayDetailViewModel(favoritesRepository)
+        viewModel.initialize(
+            testCity,
+            initialFavorite = false,
+            ActivityType.SKIING,
+            bestForActivities = setOf(ActivityType.SURFING),
+        )
+
+        assertEquals(false, viewModel.uiState.value.isBestDay)
+
+        viewModel.onActivitySelected(ActivityType.SURFING)
+
+        assertEquals(true, viewModel.uiState.value.isBestDay)
+    }
+
+    @Test
     fun `onActivitySelected updates selected activity in state`() = runTest(testDispatcher) {
         val viewModel = DayDetailViewModel(favoritesRepository)
         viewModel.initialize(testCity, initialFavorite = false, ActivityType.SKIING)

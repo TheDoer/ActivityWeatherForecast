@@ -16,6 +16,7 @@ fun DayDetailRoute(
     city: City,
     initialActivity: ActivityType,
     initialFavorite: Boolean,
+    bestForActivities: Set<ActivityType>,
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
     viewModel: DayDetailViewModel = hiltViewModel(),
@@ -23,7 +24,7 @@ fun DayDetailRoute(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     LaunchedEffect(city, initialActivity) {
-        viewModel.initialize(city, initialFavorite, initialActivity)
+        viewModel.initialize(city, initialFavorite, initialActivity, bestForActivities)
     }
 
     val cityDisplayName = city.admin1?.let { "${city.name}, $it" } ?: "${city.name}, ${city.country}"

@@ -29,7 +29,10 @@ import androidx.compose.material.icons.filled.AcUnit
 import androidx.compose.material.icons.filled.Air
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material.icons.filled.WbCloudy
 import androidx.compose.material.icons.filled.WbSunny
@@ -38,6 +41,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -45,6 +51,8 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -87,6 +95,7 @@ import kotlinx.datetime.LocalDate
 fun ForecastScreen(
     uiState: ForecastUiState,
     onActivitySelected: (ActivityType) -> Unit,
+    onSortOrderSelected: (ForecastSortOrder) -> Unit,
     onBackClick: () -> Unit,
     onRetry: () -> Unit,
     onDayClick: (DailyWeather) -> Unit,
@@ -155,6 +164,7 @@ fun ForecastScreen(
         ForecastContent(
             uiState = uiState,
             onActivitySelected = onActivitySelected,
+            onSortOrderSelected = onSortOrderSelected,
             onRetry = onRetry,
             onDayClick = onDayClick,
             onRefresh = onRefresh,
@@ -168,6 +178,7 @@ fun ForecastScreen(
 private fun ForecastContent(
     uiState: ForecastUiState,
     onActivitySelected: (ActivityType) -> Unit,
+    onSortOrderSelected: (ForecastSortOrder) -> Unit,
     onRetry: () -> Unit,
     onDayClick: (DailyWeather) -> Unit,
     onRefresh: () -> Unit,
@@ -233,6 +244,11 @@ private fun ForecastContent(
                                     )
                                 }
                             }
+
+                            SortOrderMenu(
+                                sortOrder = uiState.sortOrder,
+                                onSortOrderSelected = onSortOrderSelected
+                            )
                         }
 
                         if (uiState.selectedActivity == ActivityType.SURFING) {
@@ -246,9 +262,9 @@ private fun ForecastContent(
                         }
 
                         DaysList(
-                            days = uiState.daysChronological,
+                            days = uiState.displayedDays,
                             selectedActivity = uiState.selectedActivity,
-                            bestDay = uiState.bestDay,
+                            badgeForDay = { day -> uiState.badgeFor(day, uiState.selectedActivity) },
                             onDayClick = onDayClick,
                             modifier = Modifier.weight(1f)
                         )
@@ -259,11 +275,87 @@ private fun ForecastContent(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SortOrderMenu(
+    sortOrder: ForecastSortOrder,
+    onSortOrderSelected: (ForecastSortOrder) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var expanded by remember { mutableStateOf(false) }
+
+    Box(modifier = modifier) {
+        FilterChip(
+            selected = false,
+            onClick = { expanded = true },
+            label = {
+                Text(
+                    text = stringResource(
+                        if (sortOrder == ForecastSortOrder.BEST_FIRST) {
+                            R.string.sort_best_first
+                        } else {
+                            R.string.sort_by_date
+                        }
+                    )
+                )
+            },
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Default.SwapVert,
+                    contentDescription = null,
+                    modifier = Modifier.size(Dimensions.SpaceM)
+                )
+            },
+            trailingIcon = {
+                Icon(
+                    imageVector = Icons.Default.ArrowDropDown,
+                    contentDescription = null,
+                    modifier = Modifier.size(Dimensions.SpaceM)
+                )
+            }
+        )
+
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false }
+        ) {
+            ForecastSortOrder.entries.forEach { option ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = stringResource(
+                                if (option == ForecastSortOrder.BEST_FIRST) {
+                                    R.string.sort_best_first
+                                } else {
+                                    R.string.sort_by_date
+                                }
+                            )
+                        )
+                    },
+                    onClick = {
+                        onSortOrderSelected(option)
+                        expanded = false
+                    },
+                    trailingIcon = {
+                        if (option == sortOrder) {
+                            Icon(
+                                imageVector = Icons.Default.Check,
+                                contentDescription = null,
+                                modifier = Modifier.size(Dimensions.SpaceM)
+                            )
+                        }
+                    }
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun DaysList(
     days: List<DailyWeather>,
     selectedActivity: ActivityType,
-    bestDay: DailyWeather?,
+    badgeForDay: (DailyWeather) -> BestDayBadge?,
     onDayClick: (DailyWeather) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -284,7 +376,7 @@ private fun DaysList(
             DayCard(
                 day = day,
                 selectedActivity = selectedActivity,
-                isBestDay = day.date == bestDay?.date,
+                badge = badgeForDay(day),
                 onClick = { onDayClick(day) }
             )
         }
@@ -295,7 +387,7 @@ private fun DaysList(
 fun DayCard(
     day: DailyWeather,
     selectedActivity: ActivityType,
-    isBestDay: Boolean = false,
+    badge: BestDayBadge? = null,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -368,16 +460,21 @@ fun DayCard(
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
-                        if (isBestDay) {
+                        if (badge != null) {
+                            val badgeColor = if (badge == BestDayBadge.BEST_DAY) {
+                                ratingColor
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            }
                             Surface(
                                 shape = RoundedCornerShape(Dimensions.Space5XL),
-                                color = ratingColor.copy(alpha = 0.12f)
+                                color = badgeColor.copy(alpha = 0.12f)
                             ) {
                                 Text(
-                                    text = stringResource(R.string.best_day_label),
+                                    text = stringResource(badge.labelResId),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = ratingColor,
+                                    color = badgeColor,
                                     modifier = Modifier.padding(
                                         horizontal = Dimensions.SpaceS,
                                         vertical = Dimensions.SpaceXXS
@@ -707,6 +804,7 @@ private fun ForecastScreenPreview(
         ForecastScreen(
             uiState = uiState,
             onActivitySelected = {},
+            onSortOrderSelected = {},
             onBackClick = {},
             onRetry = {},
             onDayClick = {},
@@ -729,7 +827,7 @@ private fun DayCardPreview() {
             DayCard(
                 day = previewDailyWeather.first(),
                 selectedActivity = ActivityType.OUTDOOR_SIGHTSEEING,
-                isBestDay = true,
+                badge = BestDayBadge.BEST_DAY,
                 onClick = {}
             )
             DayCard(

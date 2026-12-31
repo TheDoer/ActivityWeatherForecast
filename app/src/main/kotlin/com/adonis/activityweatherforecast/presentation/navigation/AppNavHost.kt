@@ -50,6 +50,10 @@ data class DayDetailDestination(
     val snowfallSum: Double,
     val weatherCode: Int,
     val selectedActivity: String,
+    val bestForSkiing: Boolean,
+    val bestForSurfing: Boolean,
+    val bestForOutdoor: Boolean,
+    val bestForIndoor: Boolean,
 )
 
 @Composable
@@ -93,7 +97,7 @@ fun AppNavHost(
             ForecastRoute(
                 city = city,
                 onBackClick = { navController.popBackStack() },
-                onDayClick = { day, selectedActivity, isFavorite ->
+                onDayClick = { day, selectedActivity, isFavorite, bestForActivities ->
                     navController.navigate(
                         DayDetailDestination(
                             cityId = city.id,
@@ -113,7 +117,11 @@ fun AppNavHost(
                             cloudCoverAvg = day.cloudCoverAvg,
                             snowfallSum = day.snowfallSum,
                             weatherCode = day.weatherCode,
-                            selectedActivity = selectedActivity.name
+                            selectedActivity = selectedActivity.name,
+                            bestForSkiing = ActivityType.SKIING in bestForActivities,
+                            bestForSurfing = ActivityType.SURFING in bestForActivities,
+                            bestForOutdoor = ActivityType.OUTDOOR_SIGHTSEEING in bestForActivities,
+                            bestForIndoor = ActivityType.INDOOR_SIGHTSEEING in bestForActivities
                         )
                     )
                 }
@@ -153,11 +161,19 @@ fun AppNavHost(
                 )
             )
 
+            val bestForActivities = buildSet {
+                if (destination.bestForSkiing) add(ActivityType.SKIING)
+                if (destination.bestForSurfing) add(ActivityType.SURFING)
+                if (destination.bestForOutdoor) add(ActivityType.OUTDOOR_SIGHTSEEING)
+                if (destination.bestForIndoor) add(ActivityType.INDOOR_SIGHTSEEING)
+            }
+
             DayDetailRoute(
                 day = day,
                 city = city,
                 initialActivity = ActivityType.valueOf(destination.selectedActivity),
                 initialFavorite = destination.isFavorite,
+                bestForActivities = bestForActivities,
                 onBackClick = { navController.popBackStack() }
             )
         }
