@@ -347,19 +347,16 @@ fun DayCard(
         Column(
             modifier = Modifier.padding(Dimensions.SpaceL)
         ) {
-            // Top row: Weather icon + Date info + Score circle
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(Dimensions.SpaceM),
                 verticalAlignment = Alignment.Top
             ) {
-                // Weather condition icon — visual anchor on the left
                 WeatherIcon(
                     weatherCode = day.weatherCode,
                     modifier = Modifier.size(Dimensions.Space5XL)
                 )
                 
-                // Date and condition text
                 Column(modifier = Modifier.weight(1f)) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -398,7 +395,6 @@ fun DayCard(
                     
                     Spacer(modifier = Modifier.height(Dimensions.SpaceXS))
                     
-                    // Weather condition text
                     Text(
                         text = getWeatherConditionText(day.weatherCode),
                         style = MaterialTheme.typography.bodyMedium,
@@ -406,7 +402,6 @@ fun DayCard(
                     )
                 }
                 
-                // Score circle — prominent visual anchor on the right
                 ScoreCircle(
                     score = suitability.score,
                     color = ratingColor
@@ -415,7 +410,6 @@ fun DayCard(
             
             Spacer(modifier = Modifier.height(Dimensions.SpaceM))
             
-            // Weather metrics row — activity-aware, compact
             WeatherMetricsRow(
                 day = day,
                 selectedActivity = selectedActivity
@@ -423,12 +417,10 @@ fun DayCard(
             
             Spacer(modifier = Modifier.height(Dimensions.SpaceM))
             
-            // Bottom: Rating with contextual reason
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Rating indicator dot
                 Box(
                     modifier = Modifier
                         .size(Dimensions.SpaceS)
@@ -451,7 +443,7 @@ fun DayCard(
                 )
                 
                 Text(
-                    text = getReasonText(day, selectedActivity),
+                    text = stringResource(suitability.reason.resId),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -463,10 +455,6 @@ fun DayCard(
     }
 }
 
-/**
- * Weather condition icon with subtle background — the visual that tells 
- * you sunny vs rainy at a glance.
- */
 @Composable
 private fun WeatherIcon(
     weatherCode: Int,
@@ -485,17 +473,14 @@ private fun WeatherIcon(
     ) {
         Icon(
             imageVector = icon,
-            contentDescription = null, // Described by text below
+            contentDescription = null,
             modifier = Modifier.size(Dimensions.IconL),
             tint = iconColor
         )
     }
 }
 
-/**
- * Maps weather codes (WMO standard) to Material icons.
- * Same mapping as DayDetailScreen for consistency.
- */
+// Maps WMO weather codes to Material icons.
 @Composable
 private fun getWeatherIcon(weatherCode: Int): ImageVector {
     return when (weatherCode) {
@@ -509,9 +494,6 @@ private fun getWeatherIcon(weatherCode: Int): ImageVector {
     }
 }
 
-/**
- * Human-readable weather condition text from WMO weather code.
- */
 @Composable
 private fun getWeatherConditionText(weatherCode: Int): String {
     return when (weatherCode) {
@@ -529,10 +511,6 @@ private fun getWeatherConditionText(weatherCode: Int): String {
     }
 }
 
-/**
- * Prominent score circle — the visual anchor that draws the eye.
- * Inspired by Airbnb's rating circles and review scores.
- */
 @Composable
 private fun ScoreCircle(
     score: Int,
@@ -557,10 +535,6 @@ private fun ScoreCircle(
     }
 }
 
-/**
- * Compact weather metrics — shows the 3 most relevant data points.
- * Activity-aware: skiing shows snow, surfing shows wind, etc.
- */
 @Composable
 private fun WeatherMetricsRow(
     day: DailyWeather,
@@ -571,13 +545,11 @@ private fun WeatherMetricsRow(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(Dimensions.SpaceL)
     ) {
-        // Temperature — always relevant
         MetricChip(
             icon = Icons.Default.WbSunny,
             value = day.temperatureMax.formatTemperatureRange(day.temperatureMin)
         )
         
-        // Activity-specific metrics
         when (selectedActivity) {
             ActivityType.SKIING -> {
                 val snowfallText = if (day.snowfallSum > 0) {
@@ -628,10 +600,6 @@ private fun WeatherMetricsRow(
     }
 }
 
-/**
- * Minimal metric display — icon + value, no labels.
- * The icon is self-explanatory; labels add noise.
- */
 @Composable
 private fun MetricChip(
     icon: ImageVector,
@@ -654,49 +622,6 @@ private fun MetricChip(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-    }
-}
-
-@Composable
-private fun getReasonText(day: DailyWeather, activityType: ActivityType): String {
-    return when (activityType) {
-        ActivityType.SKIING -> {
-            when {
-                day.snowfallSum > 10 && day.temperatureMax < 5 -> stringResource(R.string.reason_skiing_excellent)
-                day.snowfallSum >= 1 && day.temperatureMax < 10 -> stringResource(R.string.reason_skiing_good_snow)
-                day.snowfallSum < 1 && day.temperatureMax < 5 -> stringResource(R.string.reason_skiing_no_snow)
-                day.temperatureMax >= 10 -> stringResource(R.string.reason_skiing_too_warm)
-                day.windSpeedMax >= 30 -> stringResource(R.string.reason_skiing_too_windy)
-                else -> stringResource(R.string.reason_skiing_no_snow)
-            }
-        }
-        ActivityType.SURFING -> {
-            when {
-                day.windSpeedMax in 15.0..25.0 && day.temperatureMax >= 20 -> stringResource(R.string.reason_surfing_ideal)
-                day.windSpeedMax in 10.0..35.0 && day.precipitationProbability < 30 -> stringResource(R.string.reason_surfing_good_wind)
-                day.precipitationProbability >= 50 -> stringResource(R.string.reason_surfing_rain)
-                day.temperatureMax < 15 -> stringResource(R.string.reason_surfing_cold)
-                else -> stringResource(R.string.reason_surfing_wind_conditions)
-            }
-        }
-        ActivityType.OUTDOOR_SIGHTSEEING -> {
-            when {
-                day.temperatureAvg in 18.0..26.0 && day.precipitationProbability < 20 -> stringResource(R.string.reason_outdoor_ideal)
-                day.precipitationProbability >= 50 -> stringResource(R.string.reason_outdoor_rain_likely)
-                day.windSpeedMax >= 30 -> stringResource(R.string.reason_outdoor_windy)
-                day.temperatureAvg > 30 -> stringResource(R.string.reason_outdoor_hot)
-                day.temperatureAvg < 10 -> stringResource(R.string.reason_outdoor_cold)
-                else -> stringResource(R.string.reason_outdoor_mixed)
-            }
-        }
-        ActivityType.INDOOR_SIGHTSEEING -> {
-            when {
-                day.precipitationProbability >= 60 -> stringResource(R.string.reason_indoor_rain)
-                day.cloudCoverAvg >= 70 -> stringResource(R.string.reason_indoor_cloudy)
-                day.precipitationProbability < 20 && day.cloudCoverAvg < 40 -> stringResource(R.string.reason_indoor_nice_outside)
-                else -> stringResource(R.string.reason_indoor_default)
-            }
-        }
     }
 }
 
