@@ -108,13 +108,13 @@ import kotlinx.datetime.LocalDate
 fun DayDetailScreen(
     day: DailyWeather,
     cityName: String,
-    initialActivity: ActivityType,
-    isFavorite: Boolean,
+    uiState: DayDetailUiState,
+    onActivitySelected: (ActivityType) -> Unit,
     onBackClick: () -> Unit,
     onToggleFavorite: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var selectedActivity by remember { mutableStateOf(initialActivity) }
+    val selectedActivity = uiState.selectedActivity
     val suitability = day.getSuitability(selectedActivity)
 
     Scaffold(
@@ -145,17 +145,17 @@ fun DayDetailScreen(
                 actions = {
                     IconButton(onClick = onToggleFavorite) {
                         Icon(
-                            imageVector = if (isFavorite) {
+                            imageVector = if (uiState.isFavorite) {
                                 Icons.Default.Favorite
                             } else {
                                 Icons.Default.FavoriteBorder
                             },
-                            contentDescription = if (isFavorite) {
+                            contentDescription = if (uiState.isFavorite) {
                                 stringResource(R.string.cd_remove_favorite)
                             } else {
                                 stringResource(R.string.cd_favorite)
                             },
-                            tint = if (isFavorite) {
+                            tint = if (uiState.isFavorite) {
                                 MaterialTheme.colorScheme.primary
                             } else {
                                 MaterialTheme.colorScheme.onSurfaceVariant
@@ -179,7 +179,7 @@ fun DayDetailScreen(
             item {
                 ActivitySelector(
                     selectedActivity = selectedActivity,
-                    onActivitySelected = { selectedActivity = it },
+                    onActivitySelected = onActivitySelected,
                     modifier = Modifier.padding(vertical = Dimensions.SpaceS),
                     showFadeEdge = false
                 )
@@ -956,8 +956,11 @@ private fun DayDetailScreenPreview() {
         DayDetailScreen(
             day = previewDay,
             cityName = "London, United Kingdom",
-            initialActivity = ActivityType.OUTDOOR_SIGHTSEEING,
-            isFavorite = true,
+            uiState = DayDetailUiState(
+                selectedActivity = ActivityType.OUTDOOR_SIGHTSEEING,
+                isFavorite = true
+            ),
+            onActivitySelected = {},
             onBackClick = {},
             onToggleFavorite = {}
         )

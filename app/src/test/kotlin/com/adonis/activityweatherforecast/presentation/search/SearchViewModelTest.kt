@@ -11,6 +11,7 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.advanceTimeBy
@@ -135,6 +136,25 @@ class SearchViewModelTest {
     }
 
     @Test
+    fun `slow stale search is cancelled and cannot overwrite newer results`() =
+        runTest(testDispatcher) {
+            val fastCities = listOf(testCities.first().copy(name = "Fast City"))
+            coEvery { searchCitiesUseCase("Slow") } coAnswers { awaitCancellation() }
+            coEvery { searchCitiesUseCase("Fast") } returns Result.Success(fastCities)
+            val viewModel = SearchViewModel(searchCitiesUseCase, favoritesRepository)
+
+            viewModel.onQueryChanged("Slow")
+            advanceTimeBy(400)
+
+            viewModel.onQueryChanged("Fast")
+            advanceTimeBy(400)
+
+            assertEquals(fastCities, viewModel.uiState.value.cities)
+            coVerify(exactly = 1) { searchCitiesUseCase("Slow") }
+            coVerify(exactly = 1) { searchCitiesUseCase("Fast") }
+        }
+
+    @Test
     fun `onRetry performs search with current query`() = runTest(testDispatcher) {
         coEvery { searchCitiesUseCase("Paris") } returns Result.Success(emptyList())
         val viewModel = SearchViewModel(searchCitiesUseCase, favoritesRepository)
@@ -144,6 +164,7 @@ class SearchViewModelTest {
 
         coEvery { searchCitiesUseCase("Paris") } returns Result.Success(testCities)
         viewModel.onRetry()
+        advanceTimeBy(400)
 
         assertEquals(testCities, viewModel.uiState.value.cities)
     }

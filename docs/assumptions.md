@@ -38,7 +38,7 @@ For this exercise, all four activities are shown for all locations, with scores 
 | **Debounced search (300ms)** | Geocoding API called after 300ms pause on each keystroke. Reduces API calls while providing responsive feedback. |
 | **Minimum query length (2 chars)** | Single character searches are too broad; API returns no results for 1 char anyway. |
 | **Fuzzy/prefix search is server-side** | Open-Meteo Geocoding API handles prefix matching and some fuzzy matching (e.g., "joburg" → "Johannesburg"). No local fuzzy search implementation needed. Verified via API testing. |
-| **Stale result prevention** | Search results only update if the query hasn't changed during the API call. This guards against race conditions without cancelling in-flight requests. |
+| **Stale result prevention** | New queries cancel in-flight searches via `flatMapLatest`; results are also only applied if the query hasn't changed, as a safety net against race conditions. |
 | **No offline mode** | Weather data is time-sensitive; caching stale forecasts adds complexity without value. |
 | **Timezone handling** | Forecasts displayed for the searched location's local time. |
 | **API errors show retry option** | Network failures are transient; user can retry. |
