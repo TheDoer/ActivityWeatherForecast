@@ -23,9 +23,7 @@ An Android app that helps users find the best days for activities based on weath
 
 ## Screenshots
 
-| Search | Forecast | Day Detail |
-|--------|----------|------------|
-| ![Search](screenshots/search.png) | ![Forecast](screenshots/forecast.png) | ![Day Detail](screenshots/day_detail.png) |
+Screenshots are available in the [releases](https://github.com/TheDoer/ActivityWeatherForecast/releases) page alongside the APK.
 
 ## Download
 
@@ -78,8 +76,8 @@ cd ActivityWeatherForecast
 APK lands at `app/build/outputs/apk/debug/app-debug.apk`.
 
 **Requirements:**
-- Android Studio Hedgehog or later
-- JDK 21
+- Android Studio Ladybug or later
+- JDK 17
 - Android device or emulator running API 26+
 
 ## Tests
@@ -113,7 +111,7 @@ Uses [Open-Meteo](https://open-meteo.com/) — free, no API key required.
 | `GET /v1/search` | Geocoding: search cities by name |
 | `GET /v1/forecast` | Weather: 7-day forecast with daily aggregates |
 
-Search fires on submit with 300ms debounce, not on every keystroke. Keeps API usage reasonable and avoids rate limits.
+Search debounces on every keystroke (300ms delay) to reduce API calls while providing responsive feedback. This balances user experience with API efficiency.
 
 ## Suitability algorithm
 
@@ -174,7 +172,7 @@ Indoor sightseeing inverts the outdoor logic — bad weather makes indoor activi
 
 **Why are the weights what they are?** The weights reflect common sense about each activity. Skiing needs snow (highest weight). Surfing needs wind for waves (highest weight). Outdoor activities care most about not getting rained on. The specific numbers are tunable — the architecture supports adjusting them without changing the structure.
 
-**Why calculate scores in the mapper?** Scores are derived data that depends entirely on weather inputs. Calculating during mapping means the domain model always has scores attached — no separate calculation step, no risk of stale scores.
+**Why calculate scores in the mapper?** Scores are derived data that depends entirely on weather inputs. `ForecastMapper` calls `SuitabilityCalculator.calculateScores()` during the DTO-to-domain transformation, ensuring the domain model always has scores attached — no separate calculation step, no risk of stale scores.
 
 ## Known limitations
 
