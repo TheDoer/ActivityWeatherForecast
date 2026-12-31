@@ -44,6 +44,10 @@ class ForecastViewModel @Inject constructor(
         _uiState.update { it.copy(selectedActivity = activityType) }
     }
 
+    fun onSortOrderSelected(sortOrder: ForecastSortOrder) {
+        _uiState.update { it.copy(sortOrder = sortOrder) }
+    }
+
     fun onRetry() {
         currentCity?.let { fetchForecast(it) }
     }

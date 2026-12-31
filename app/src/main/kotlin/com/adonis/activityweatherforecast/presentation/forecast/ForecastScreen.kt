@@ -29,7 +29,10 @@ import androidx.compose.material.icons.filled.AcUnit
 import androidx.compose.material.icons.filled.Air
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.SwapVert
 import androidx.compose.material.icons.filled.WaterDrop
 import androidx.compose.material.icons.filled.WbCloudy
 import androidx.compose.material.icons.filled.WbSunny
@@ -38,6 +41,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
@@ -45,6 +51,8 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -87,6 +95,7 @@ import kotlinx.datetime.LocalDate
 fun ForecastScreen(
     uiState: ForecastUiState,
     onActivitySelected: (ActivityType) -> Unit,
+    onSortOrderSelected: (ForecastSortOrder) -> Unit,
     onBackClick: () -> Unit,
     onRetry: () -> Unit,
     onDayClick: (DailyWeather) -> Unit,
@@ -155,6 +164,7 @@ fun ForecastScreen(
         ForecastContent(
             uiState = uiState,
             onActivitySelected = onActivitySelected,
+            onSortOrderSelected = onSortOrderSelected,
             onRetry = onRetry,
             onDayClick = onDayClick,
             onRefresh = onRefresh,
@@ -168,6 +178,7 @@ fun ForecastScreen(
 private fun ForecastContent(
     uiState: ForecastUiState,
     onActivitySelected: (ActivityType) -> Unit,
+    onSortOrderSelected: (ForecastSortOrder) -> Unit,
     onRetry: () -> Unit,
     onDayClick: (DailyWeather) -> Unit,
     onRefresh: () -> Unit,
@@ -233,6 +244,11 @@ private fun ForecastContent(
                                     )
                                 }
                             }
+
+                            SortOrderMenu(
+                                sortOrder = uiState.sortOrder,
+                                onSortOrderSelected = onSortOrderSelected
+                            )
                         }
 
                         if (uiState.selectedActivity == ActivityType.SURFING) {
@@ -246,9 +262,9 @@ private fun ForecastContent(
                         }
 
                         DaysList(
-                            days = uiState.daysChronological,
+                            days = uiState.displayedDays,
                             selectedActivity = uiState.selectedActivity,
-                            bestDay = uiState.bestDay,
+                            badgeForDay = { day -> uiState.badgeFor(day, uiState.selectedActivity) },
                             onDayClick = onDayClick,
                             modifier = Modifier.weight(1f)
                         )
@@ -259,11 +275,87 @@ private fun ForecastContent(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SortOrderMenu(
+    sortOrder: ForecastSortOrder,
+    onSortOrderSelected: (ForecastSortOrder) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var expanded by remember { mutableStateOf(false) }
+
+    Box(modifier = modifier) {
+        FilterChip(
+            selected = false,
+            onClick = { expanded = true },
+            label = {
+                Text(
+                    text = stringResource(
+                        if (sortOrder == ForecastSortOrder.BEST_FIRST) {
+                            R.string.sort_best_first
+                        } else {
+                            R.string.sort_by_date
+                        }
+                    )
+                )
+            },
+            leadingIcon = {
+                Icon(
+                    imageVector = Icons.Default.SwapVert,
+                    contentDescription = null,
+                    modifier = Modifier.size(Dimensions.SpaceM)
+                )
+            },
+            trailingIcon = {
+                Icon(
+                    imageVector = Icons.Default.ArrowDropDown,
+                    contentDescription = null,
+                    modifier = Modifier.size(Dimensions.SpaceM)
+                )
+            }
+        )
+
+        DropdownMenu(
+            expanded = expanded,
+            onDismissRequest = { expanded = false }
+        ) {
+            ForecastSortOrder.entries.forEach { option ->
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = stringResource(
+                                if (option == ForecastSortOrder.BEST_FIRST) {
+                                    R.string.sort_best_first
+                                } else {
+                                    R.string.sort_by_date
+                                }
+                            )
+                        )
+                    },
+                    onClick = {
+                        onSortOrderSelected(option)
+                        expanded = false
+                    },
+                    trailingIcon = {
+                        if (option == sortOrder) {
+                            Icon(
+                                imageVector = Icons.Default.Check,
+                                contentDescription = null,
+                                modifier = Modifier.size(Dimensions.SpaceM)
+                            )
+                        }
+                    }
+                )
+            }
+        }
+    }
+}
+
 @Composable
 private fun DaysList(
     days: List<DailyWeather>,
     selectedActivity: ActivityType,
-    bestDay: DailyWeather?,
+    badgeForDay: (DailyWeather) -> BestDayBadge?,
     onDayClick: (DailyWeather) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -284,7 +376,7 @@ private fun DaysList(
             DayCard(
                 day = day,
                 selectedActivity = selectedActivity,
-                isBestDay = day.date == bestDay?.date,
+                badge = badgeForDay(day),
                 onClick = { onDayClick(day) }
             )
         }
@@ -295,7 +387,7 @@ private fun DaysList(
 fun DayCard(
     day: DailyWeather,
     selectedActivity: ActivityType,
-    isBestDay: Boolean = false,
+    badge: BestDayBadge? = null,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -347,19 +439,16 @@ fun DayCard(
         Column(
             modifier = Modifier.padding(Dimensions.SpaceL)
         ) {
-            // Top row: Weather icon + Date info + Score circle
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(Dimensions.SpaceM),
                 verticalAlignment = Alignment.Top
             ) {
-                // Weather condition icon — visual anchor on the left
                 WeatherIcon(
                     weatherCode = day.weatherCode,
                     modifier = Modifier.size(Dimensions.Space5XL)
                 )
                 
-                // Date and condition text
                 Column(modifier = Modifier.weight(1f)) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -371,16 +460,21 @@ fun DayCard(
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
-                        if (isBestDay) {
+                        if (badge != null) {
+                            val badgeColor = if (badge == BestDayBadge.BEST_DAY) {
+                                ratingColor
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            }
                             Surface(
                                 shape = RoundedCornerShape(Dimensions.Space5XL),
-                                color = ratingColor.copy(alpha = 0.12f)
+                                color = badgeColor.copy(alpha = 0.12f)
                             ) {
                                 Text(
-                                    text = stringResource(R.string.best_day_label),
+                                    text = stringResource(badge.labelResId),
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.SemiBold,
-                                    color = ratingColor,
+                                    color = badgeColor,
                                     modifier = Modifier.padding(
                                         horizontal = Dimensions.SpaceS,
                                         vertical = Dimensions.SpaceXXS
@@ -398,7 +492,6 @@ fun DayCard(
                     
                     Spacer(modifier = Modifier.height(Dimensions.SpaceXS))
                     
-                    // Weather condition text
                     Text(
                         text = getWeatherConditionText(day.weatherCode),
                         style = MaterialTheme.typography.bodyMedium,
@@ -406,7 +499,6 @@ fun DayCard(
                     )
                 }
                 
-                // Score circle — prominent visual anchor on the right
                 ScoreCircle(
                     score = suitability.score,
                     color = ratingColor
@@ -415,7 +507,6 @@ fun DayCard(
             
             Spacer(modifier = Modifier.height(Dimensions.SpaceM))
             
-            // Weather metrics row — activity-aware, compact
             WeatherMetricsRow(
                 day = day,
                 selectedActivity = selectedActivity
@@ -423,12 +514,10 @@ fun DayCard(
             
             Spacer(modifier = Modifier.height(Dimensions.SpaceM))
             
-            // Bottom: Rating with contextual reason
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Rating indicator dot
                 Box(
                     modifier = Modifier
                         .size(Dimensions.SpaceS)
@@ -451,7 +540,7 @@ fun DayCard(
                 )
                 
                 Text(
-                    text = getReasonText(day, selectedActivity),
+                    text = stringResource(suitability.reason.resId),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -463,10 +552,6 @@ fun DayCard(
     }
 }
 
-/**
- * Weather condition icon with subtle background — the visual that tells 
- * you sunny vs rainy at a glance.
- */
 @Composable
 private fun WeatherIcon(
     weatherCode: Int,
@@ -485,17 +570,14 @@ private fun WeatherIcon(
     ) {
         Icon(
             imageVector = icon,
-            contentDescription = null, // Described by text below
+            contentDescription = null,
             modifier = Modifier.size(Dimensions.IconL),
             tint = iconColor
         )
     }
 }
 
-/**
- * Maps weather codes (WMO standard) to Material icons.
- * Same mapping as DayDetailScreen for consistency.
- */
+// Maps WMO weather codes to Material icons.
 @Composable
 private fun getWeatherIcon(weatherCode: Int): ImageVector {
     return when (weatherCode) {
@@ -509,9 +591,6 @@ private fun getWeatherIcon(weatherCode: Int): ImageVector {
     }
 }
 
-/**
- * Human-readable weather condition text from WMO weather code.
- */
 @Composable
 private fun getWeatherConditionText(weatherCode: Int): String {
     return when (weatherCode) {
@@ -529,10 +608,6 @@ private fun getWeatherConditionText(weatherCode: Int): String {
     }
 }
 
-/**
- * Prominent score circle — the visual anchor that draws the eye.
- * Inspired by Airbnb's rating circles and review scores.
- */
 @Composable
 private fun ScoreCircle(
     score: Int,
@@ -557,10 +632,6 @@ private fun ScoreCircle(
     }
 }
 
-/**
- * Compact weather metrics — shows the 3 most relevant data points.
- * Activity-aware: skiing shows snow, surfing shows wind, etc.
- */
 @Composable
 private fun WeatherMetricsRow(
     day: DailyWeather,
@@ -571,13 +642,11 @@ private fun WeatherMetricsRow(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(Dimensions.SpaceL)
     ) {
-        // Temperature — always relevant
         MetricChip(
             icon = Icons.Default.WbSunny,
             value = day.temperatureMax.formatTemperatureRange(day.temperatureMin)
         )
         
-        // Activity-specific metrics
         when (selectedActivity) {
             ActivityType.SKIING -> {
                 val snowfallText = if (day.snowfallSum > 0) {
@@ -628,10 +697,6 @@ private fun WeatherMetricsRow(
     }
 }
 
-/**
- * Minimal metric display — icon + value, no labels.
- * The icon is self-explanatory; labels add noise.
- */
 @Composable
 private fun MetricChip(
     icon: ImageVector,
@@ -654,49 +719,6 @@ private fun MetricChip(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-    }
-}
-
-@Composable
-private fun getReasonText(day: DailyWeather, activityType: ActivityType): String {
-    return when (activityType) {
-        ActivityType.SKIING -> {
-            when {
-                day.snowfallSum > 10 && day.temperatureMax < 5 -> stringResource(R.string.reason_skiing_excellent)
-                day.snowfallSum >= 1 && day.temperatureMax < 10 -> stringResource(R.string.reason_skiing_good_snow)
-                day.snowfallSum < 1 && day.temperatureMax < 5 -> stringResource(R.string.reason_skiing_no_snow)
-                day.temperatureMax >= 10 -> stringResource(R.string.reason_skiing_too_warm)
-                day.windSpeedMax >= 30 -> stringResource(R.string.reason_skiing_too_windy)
-                else -> stringResource(R.string.reason_skiing_no_snow)
-            }
-        }
-        ActivityType.SURFING -> {
-            when {
-                day.windSpeedMax in 15.0..25.0 && day.temperatureMax >= 20 -> stringResource(R.string.reason_surfing_ideal)
-                day.windSpeedMax in 10.0..35.0 && day.precipitationProbability < 30 -> stringResource(R.string.reason_surfing_good_wind)
-                day.precipitationProbability >= 50 -> stringResource(R.string.reason_surfing_rain)
-                day.temperatureMax < 15 -> stringResource(R.string.reason_surfing_cold)
-                else -> stringResource(R.string.reason_surfing_wind_conditions)
-            }
-        }
-        ActivityType.OUTDOOR_SIGHTSEEING -> {
-            when {
-                day.temperatureAvg in 18.0..26.0 && day.precipitationProbability < 20 -> stringResource(R.string.reason_outdoor_ideal)
-                day.precipitationProbability >= 50 -> stringResource(R.string.reason_outdoor_rain_likely)
-                day.windSpeedMax >= 30 -> stringResource(R.string.reason_outdoor_windy)
-                day.temperatureAvg > 30 -> stringResource(R.string.reason_outdoor_hot)
-                day.temperatureAvg < 10 -> stringResource(R.string.reason_outdoor_cold)
-                else -> stringResource(R.string.reason_outdoor_mixed)
-            }
-        }
-        ActivityType.INDOOR_SIGHTSEEING -> {
-            when {
-                day.precipitationProbability >= 60 -> stringResource(R.string.reason_indoor_rain)
-                day.cloudCoverAvg >= 70 -> stringResource(R.string.reason_indoor_cloudy)
-                day.precipitationProbability < 20 && day.cloudCoverAvg < 40 -> stringResource(R.string.reason_indoor_nice_outside)
-                else -> stringResource(R.string.reason_indoor_default)
-            }
-        }
     }
 }
 
@@ -782,6 +804,7 @@ private fun ForecastScreenPreview(
         ForecastScreen(
             uiState = uiState,
             onActivitySelected = {},
+            onSortOrderSelected = {},
             onBackClick = {},
             onRetry = {},
             onDayClick = {},
@@ -804,7 +827,7 @@ private fun DayCardPreview() {
             DayCard(
                 day = previewDailyWeather.first(),
                 selectedActivity = ActivityType.OUTDOOR_SIGHTSEEING,
-                isBestDay = true,
+                badge = BestDayBadge.BEST_DAY,
                 onClick = {}
             )
             DayCard(

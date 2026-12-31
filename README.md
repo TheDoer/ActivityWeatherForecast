@@ -23,7 +23,17 @@ An Android app that helps users find the best days for activities based on weath
 
 ## Screenshots
 
-Screenshots are available in the [releases](https://github.com/TheDoer/ActivityWeatherForecast/releases) page alongside the APK.
+In order of use — search for a city, pick a result, compare the 7-day ranking, open a day for the score breakdown, then save it as a favorite for next time:
+
+| 1. Search | 2. Search results | 3. Forecast |
+|-----------|-------------------|-------------|
+| ![Search](screenshots/search.png) | ![Search results](screenshots/search-results.png) | ![Forecast](screenshots/forecast.png) |
+
+| 4. Day detail | 5. Day detail (score factors) | 6. Favorites |
+|---------------|-------------------------------|--------------|
+| ![Day detail](screenshots/day-detail.png) | ![Day detail conditions](screenshots/day-detail-conditions.png) | ![Favorites](screenshots/favorites.png) |
+
+Screenshots show Moscow in winter: a 100/100 indoor sightseeing day (overcast, snow), the 7-day activity ranking, and day detail with score factors and cross-activity comparison.
 
 ## Download
 
@@ -94,13 +104,35 @@ APK lands at `app/build/outputs/apk/debug/app-debug.apk`.
 
 **Stack:** JUnit 5, MockK, Turbine, kotlinx-coroutines-test
 
+### Test coverage (JaCoCo, debug unit tests)
+
+```bash
+./gradlew jacocoTestReport
+# Report: app/build/reports/jacoco/jacocoTestReport/html/index.html
+```
+
+Compose UI (screens, components, theme, navigation) is excluded from the coverage scope — it is verified manually on device, and instrumented Compose tests are a known gap. All logic stays in scope, and CI enforces a **75% line-coverage minimum** over it with `jacocoTestCoverageVerification` (also run by `./gradlew check`):
+
+| Area | Line coverage |
+|------|---------------|
+| Domain model (scoring, models) | 89% |
+| Data mappers & use cases | 100% |
+| ViewModels & UI state | 76–100% |
+| Repositories & logging | ~55% |
+| **Overall (Compose UI excluded)** | **76%** |
+
 ## CI
 
 GitHub Actions (`.github/workflows/android.yml`) runs on every push and PR:
 
-1. Runs unit tests
-2. Builds debug APK
-3. Uploads APK as artifact
+1. Runs unit tests, generates the JaCoCo coverage report, and verifies the 75% coverage minimum
+2. Runs Android lint
+3. Builds debug and release APKs
+4. Uploads test, coverage, and lint reports plus the debug APK as artifacts
+
+### Releases
+
+Versions are driven by tags. Pushing a semver tag (`v1.0.0`, `v1.1.0`, …) runs the release workflow (`.github/workflows/release.yml`): the tag (without the `v`) becomes the app's `versionName`, `versionCode` is taken from the CI run number so it always increases, the unit tests run, and a GitHub Release is published with the debug APK attached. Local and branch builds default to `versionName 1.0.0` / `versionCode 1` (override with `-PappVersionName` / `-PappVersionCode`). Release APKs are signed locally rather than in CI: copy `keystore.properties.example` to `keystore.properties` (gitignored), point it at a local keystore, and `./gradlew assembleRelease -PappVersionName=<version> -PappVersionCode=<code>` produces a signed, installable APK whose version matches the release. To cut a new version: push the next semver tag.
 
 ## API
 
@@ -182,44 +214,38 @@ Indoor sightseeing inverts the outdoor logic — bad weather makes indoor activi
 | Light theme only | Dark mode was out of scope for initial version |
 | Surfing scores are estimates | No wave data from API; uses weather proxies |
 
+## Potential Roadmap
+
+- **Evaluate the Open-Meteo Marine API for surfing.** Compare wave height, swell period, and direction against the current wind-based proxy on a set of coastal cities, and show "Not applicable" for inland locations instead of an estimated score. Only adopt it if coverage and data quality hold up; the current disclaimer stays until then.
+- **Add forecast caching.** Cache the last successful forecast per city (Room, with a short expiry and the existing "last updated" timestamp), so the app opens instantly and degrades gracefully offline instead of showing an error. Fresh data still wins on pull-to-refresh.
+- **Add dark mode.** Introduce a dark colour scheme alongside the current light theme, follow the system setting by default, and re-verify rating colours and screenshot coverage in both themes.
+
 ## Logging
 
 The app uses a centralized logging abstraction (`util/logging/`) with auto-generated tags and Crashlytics-ready architecture:
 
 ```kotlin
 // Usage - errors with exceptions at repository/service boundaries
-Log.error("Failed to fetch forecast for ${city.name}", exception)
+// Messages are static text: never log user input (search queries, city names)
+Log.error("Failed to fetch forecast", exception)
 
 // Tags are auto-generated from the calling class name
-// Debug/verbose logs are suppressed in release builds
+// Verbose/debug/info/warn are suppressed in release builds; errors always go out
 ```
 
 **Architecture:**
 - `ILogger` interface for testability and swappable implementations
 - `TimberLogger` implementation using Timber under the hood
 - `Log` facade with auto-generated tags from stack trace
+- `ReleaseTree` in release builds, which keeps errors only
 
 **Why this pattern?**
-- **Single modification point**: Adding Crashlytics requires changing only `Log.error()` to forward exceptions
+- **Single modification point**: Adding Crashlytics requires changing only `ReleaseTree` to forward errors
 - **Errors-only approach**: Logs what failed, not what worked — keeps crash reports focused
 - **Auto-generated tags**: Class names appear in logs without manual tag maintenance
-- **Debug isolation**: Verbose logging never reaches production
+- **No user input in logs**: Repository boundaries log static messages; HTTP traffic is logged only in debug builds, at BASIC level
 
-**Adding Crashlytics later:**
-
-```kotlin
-// 1. Add CrashlyticsAdapter
-class CrashlyticsAdapter {
-    fun recordException(exception: Throwable) {
-        FirebaseCrashlytics.getInstance().recordException(exception)
-    }
-}
-
-// 2. Wire it in Log.init() — existing Log.error() calls automatically report
-Log.init(TimberLogger(), crashlytics = CrashlyticsAdapter(), isDebug = BuildConfig.DEBUG)
-```
-
-No changes needed to repositories, ViewModels, or services — they already call `Log.error()` at failure points.
+**Adding Crashlytics later:** forward errors inside `ReleaseTree.log()` to `FirebaseCrashlytics.recordException()`. No changes needed to repositories, ViewModels, or services — they already call `Log.error()` at failure points.
 
 ## Tech stack
 

@@ -21,6 +21,8 @@
     <string name="score_out_of">%1$d out of 100</string>
     <string name="no_favorable_days">No days have favourable %1$s conditions this week.</string>
     <string name="good_days_summary">%1$d of 7 days rated Good or better</string>
+    <string name="sort_by_date">By date</string>
+    <string name="sort_best_first">Best first</string>
     <string name="no_good_days">No good days for %1$s</string>
     <string name="last_updated">Updated %1$s</string>
     <string name="last_updated_just_now">Updated just now</string>
@@ -85,6 +87,7 @@
     <string name="why_this_score">Why this score?</string>
     <string name="what_affects_score">What affects the score</string>
     <string name="score_out_of_100">out of 100</string>
+    <string name="score_base">Indoor base</string>
     <string name="high">High</string>
     <string name="low">Low</string>
     <string name="compare_activities">Compare activities</string>

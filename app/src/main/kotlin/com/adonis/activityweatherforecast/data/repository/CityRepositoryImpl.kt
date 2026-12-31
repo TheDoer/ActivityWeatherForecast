@@ -6,6 +6,7 @@ import com.adonis.activityweatherforecast.domain.model.City
 import com.adonis.activityweatherforecast.domain.model.Result
 import com.adonis.activityweatherforecast.domain.repository.CityRepository
 import com.adonis.activityweatherforecast.util.logging.Log
+import kotlinx.coroutines.CancellationException
 import javax.inject.Inject
 
 class CityRepositoryImpl @Inject constructor(
@@ -17,8 +18,10 @@ class CityRepositoryImpl @Inject constructor(
             val response = geocodingApi.searchCities(name = query)
             val cities = response.results?.toDomain() ?: emptyList()
             Result.Success(cities)
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            Log.error("City search failed for query: $query", e)
+            Log.error("City search failed", e)
             Result.fromException(e)
         }
     }

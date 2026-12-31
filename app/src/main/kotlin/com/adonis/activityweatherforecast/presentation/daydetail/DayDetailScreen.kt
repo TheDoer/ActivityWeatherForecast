@@ -69,12 +69,13 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.adonis.activityweatherforecast.R
 import com.adonis.activityweatherforecast.domain.model.ActivitySuitability
 import com.adonis.activityweatherforecast.domain.model.ActivityType
 import com.adonis.activityweatherforecast.domain.model.DailyWeather
+import com.adonis.activityweatherforecast.domain.model.FactorScore
+import com.adonis.activityweatherforecast.domain.model.SuitabilityFactor
 import com.adonis.activityweatherforecast.domain.model.SuitabilityCalculator
 import com.adonis.activityweatherforecast.domain.model.SuitabilityRating
 import com.adonis.activityweatherforecast.presentation.components.ActivitySelector
@@ -107,13 +108,13 @@ import kotlinx.datetime.LocalDate
 fun DayDetailScreen(
     day: DailyWeather,
     cityName: String,
-    initialActivity: ActivityType,
-    isFavorite: Boolean,
+    uiState: DayDetailUiState,
+    onActivitySelected: (ActivityType) -> Unit,
     onBackClick: () -> Unit,
     onToggleFavorite: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var selectedActivity by remember { mutableStateOf(initialActivity) }
+    val selectedActivity = uiState.selectedActivity
     val suitability = day.getSuitability(selectedActivity)
 
     Scaffold(
@@ -144,17 +145,17 @@ fun DayDetailScreen(
                 actions = {
                     IconButton(onClick = onToggleFavorite) {
                         Icon(
-                            imageVector = if (isFavorite) {
+                            imageVector = if (uiState.isFavorite) {
                                 Icons.Default.Favorite
                             } else {
                                 Icons.Default.FavoriteBorder
                             },
-                            contentDescription = if (isFavorite) {
+                            contentDescription = if (uiState.isFavorite) {
                                 stringResource(R.string.cd_remove_favorite)
                             } else {
                                 stringResource(R.string.cd_favorite)
                             },
-                            tint = if (isFavorite) {
+                            tint = if (uiState.isFavorite) {
                                 MaterialTheme.colorScheme.primary
                             } else {
                                 MaterialTheme.colorScheme.onSurfaceVariant
@@ -178,7 +179,7 @@ fun DayDetailScreen(
             item {
                 ActivitySelector(
                     selectedActivity = selectedActivity,
-                    onActivitySelected = { selectedActivity = it },
+                    onActivitySelected = onActivitySelected,
                     modifier = Modifier.padding(vertical = Dimensions.SpaceS),
                     showFadeEdge = false
                 )
@@ -189,6 +190,7 @@ fun DayDetailScreen(
                     day = day,
                     suitability = suitability,
                     activityType = selectedActivity,
+                    isBestDay = uiState.isBestDay,
                     modifier = Modifier.padding(horizontal = Dimensions.SpaceL)
                 )
             }
@@ -231,6 +233,7 @@ private fun HeroScoreCard(
     day: DailyWeather,
     suitability: ActivitySuitability,
     activityType: ActivityType,
+    isBestDay: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val scoreColor = SuitabilityColors.forRating(suitability.rating)
@@ -278,6 +281,42 @@ private fun HeroScoreCard(
                         color = scoreColor,
                         fontWeight = FontWeight.SemiBold
                     )
+                    Text(
+                        text = stringResource(suitability.reason.resId),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (isBestDay) {
+                        val isBestAvailableOnly =
+                            suitability.score < SuitabilityRating.GOOD.minScore
+                        val badgeColor = if (isBestAvailableOnly) {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        } else {
+                            scoreColor
+                        }
+                        Spacer(modifier = Modifier.height(Dimensions.SpaceS))
+                        Surface(
+                            shape = RoundedCornerShape(Dimensions.Space5XL),
+                            color = badgeColor.copy(alpha = 0.12f)
+                        ) {
+                            Text(
+                                text = stringResource(
+                                    if (isBestAvailableOnly) {
+                                        R.string.best_available_day
+                                    } else {
+                                        R.string.best_day_label
+                                    }
+                                ),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = badgeColor,
+                                modifier = Modifier.padding(
+                                    horizontal = Dimensions.SpaceS,
+                                    vertical = Dimensions.SpaceXXS
+                                )
+                            )
+                        }
+                    }
                 }
 
                 WeatherIllustration(
@@ -467,7 +506,10 @@ private fun ScoreBreakdownSection(
     activityType: ActivityType,
     modifier: Modifier = Modifier,
 ) {
-    val factors = getScoreFactors(day, activityType)
+    val suitability = day.getSuitability(activityType)
+    val factors = suitability.factors
+        .filter { it.factor != SuitabilityFactor.BASE }
+        .take(3)
 
     Column(modifier = modifier.padding(horizontal = Dimensions.SpaceL)) {
         Text(
@@ -482,9 +524,10 @@ private fun ScoreBreakdownSection(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(Dimensions.SpaceM)
         ) {
-            factors.forEach { factor ->
+            factors.forEach { factorScore ->
                 FactorPill(
-                    factor = factor,
+                    factorScore = factorScore,
+                    value = factorValue(day, activityType, factorScore.factor),
                     modifier = Modifier.weight(1f)
                 )
             }
@@ -492,104 +535,18 @@ private fun ScoreBreakdownSection(
     }
 }
 
-data class ScoreFactor(
-    val icon: ImageVector,
-    val label: String,
-    val value: String,
-    val isPositive: Boolean,
-)
-
-@Composable
-private fun getScoreFactors(day: DailyWeather, activityType: ActivityType): List<ScoreFactor> {
-    return when (activityType) {
-        ActivityType.SKIING -> listOf(
-            ScoreFactor(
-                icon = Icons.Default.AcUnit,
-                label = stringResource(R.string.snowfall),
-                value = "${day.snowfallSum.toInt()}cm",
-                isPositive = day.snowfallSum >= 1
-            ),
-            ScoreFactor(
-                icon = Icons.Default.Thermostat,
-                label = stringResource(R.string.temperature),
-                value = "${day.temperatureMax.toInt()}°",
-                isPositive = day.temperatureMax < 5
-            ),
-            ScoreFactor(
-                icon = Icons.Default.Air,
-                label = stringResource(R.string.wind),
-                value = day.windSpeedMax.formatWindSpeed(),
-                isPositive = day.windSpeedMax < 30
-            )
-        )
-        ActivityType.SURFING -> listOf(
-            ScoreFactor(
-                icon = Icons.Default.Air,
-                label = stringResource(R.string.wind),
-                value = day.windSpeedMax.formatWindSpeed(),
-                isPositive = day.windSpeedMax in 10.0..35.0
-            ),
-            ScoreFactor(
-                icon = Icons.Default.Thermostat,
-                label = stringResource(R.string.temperature),
-                value = "${day.temperatureMax.toInt()}°",
-                isPositive = day.temperatureMax >= 15
-            ),
-            ScoreFactor(
-                icon = Icons.Default.WaterDrop,
-                label = stringResource(R.string.rain),
-                value = day.precipitationProbability.formatPrecipitationChance(),
-                isPositive = day.precipitationProbability < 50
-            )
-        )
-        ActivityType.OUTDOOR_SIGHTSEEING -> listOf(
-            ScoreFactor(
-                icon = Icons.Default.Thermostat,
-                label = stringResource(R.string.temperature),
-                value = "${day.temperatureAvg.toInt()}°",
-                isPositive = day.temperatureAvg in 15.0..28.0
-            ),
-            ScoreFactor(
-                icon = Icons.Default.WaterDrop,
-                label = stringResource(R.string.rain),
-                value = day.precipitationProbability.formatPrecipitationChance(),
-                isPositive = day.precipitationProbability < 30
-            ),
-            ScoreFactor(
-                icon = Icons.Default.Air,
-                label = stringResource(R.string.wind),
-                value = day.windSpeedMax.formatWindSpeed(),
-                isPositive = day.windSpeedMax < 25
-            )
-        )
-        ActivityType.INDOOR_SIGHTSEEING -> listOf(
-            ScoreFactor(
-                icon = Icons.Default.WaterDrop,
-                label = stringResource(R.string.rain),
-                value = day.precipitationProbability.formatPrecipitationChance(),
-                isPositive = day.precipitationProbability >= 50
-            ),
-            ScoreFactor(
-                icon = Icons.Default.Cloud,
-                label = stringResource(R.string.cloud),
-                value = day.cloudCoverAvg.formatCloudCover(),
-                isPositive = day.cloudCoverAvg >= 60
-            )
-        )
-    }
-}
-
 @Composable
 private fun FactorPill(
-    factor: ScoreFactor,
+    factorScore: FactorScore,
+    value: String,
     modifier: Modifier = Modifier,
 ) {
-    val backgroundColor = if (factor.isPositive) {
+    val backgroundColor = if (factorScore.isFavourable) {
         PositiveFactorBackground
     } else {
         NegativeFactorBackground
     }
-    val accentColor = if (factor.isPositive) SuitabilityColors.Good else SuitabilityColors.Poor
+    val accentColor = if (factorScore.isFavourable) SuitabilityColors.Good else SuitabilityColors.Poor
 
     Surface(
         modifier = modifier,
@@ -601,24 +558,60 @@ private fun FactorPill(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Icon(
-                imageVector = factor.icon,
+                imageVector = factorIcon(factorScore.factor),
                 contentDescription = null,
                 modifier = Modifier.size(Dimensions.SpaceXXL),
                 tint = accentColor
             )
             Spacer(modifier = Modifier.height(Dimensions.SpaceS))
             Text(
-                text = factor.value,
+                text = value,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = accentColor
             )
             Text(
-                text = factor.label,
+                text = stringResource(factorScore.factor.labelResId),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
+    }
+}
+
+private fun factorIcon(factor: SuitabilityFactor): ImageVector {
+    return when (factor) {
+        SuitabilityFactor.BASE -> Icons.Default.Museum
+        SuitabilityFactor.TEMPERATURE -> Icons.Default.Thermostat
+        SuitabilityFactor.SNOWFALL -> Icons.Default.AcUnit
+        SuitabilityFactor.WIND -> Icons.Default.Air
+        SuitabilityFactor.PRECIPITATION -> Icons.Default.WaterDrop
+        SuitabilityFactor.UV_INDEX -> Icons.Default.WbSunny
+        SuitabilityFactor.CLOUD_COVER -> Icons.Default.Cloud
+    }
+}
+
+@Composable
+private fun factorValue(
+    day: DailyWeather,
+    activityType: ActivityType,
+    factor: SuitabilityFactor,
+): String {
+    return when (factor) {
+        SuitabilityFactor.BASE -> ""
+        SuitabilityFactor.TEMPERATURE -> {
+            val temperature = if (activityType == ActivityType.OUTDOOR_SIGHTSEEING) {
+                day.temperatureAvg
+            } else {
+                day.temperatureMax
+            }
+            "${temperature.toInt()}°"
+        }
+        SuitabilityFactor.SNOWFALL -> "${day.snowfallSum.toInt()}cm"
+        SuitabilityFactor.WIND -> day.windSpeedMax.formatWindSpeed()
+        SuitabilityFactor.PRECIPITATION -> day.precipitationProbability.formatPrecipitationChance()
+        SuitabilityFactor.UV_INDEX -> day.uvIndexMax.toInt().toString()
+        SuitabilityFactor.CLOUD_COVER -> day.cloudCoverAvg.formatCloudCover()
     }
 }
 
@@ -996,8 +989,11 @@ private fun DayDetailScreenPreview() {
         DayDetailScreen(
             day = previewDay,
             cityName = "London, United Kingdom",
-            initialActivity = ActivityType.OUTDOOR_SIGHTSEEING,
-            isFavorite = true,
+            uiState = DayDetailUiState(
+                selectedActivity = ActivityType.OUTDOOR_SIGHTSEEING,
+                isFavorite = true
+            ),
+            onActivitySelected = {},
             onBackClick = {},
             onToggleFavorite = {}
         )

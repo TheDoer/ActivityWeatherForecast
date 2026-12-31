@@ -7,6 +7,7 @@ import com.adonis.activityweatherforecast.domain.model.Forecast
 import com.adonis.activityweatherforecast.domain.model.Result
 import com.adonis.activityweatherforecast.domain.repository.ForecastRepository
 import com.adonis.activityweatherforecast.util.logging.Log
+import kotlinx.coroutines.CancellationException
 import javax.inject.Inject
 
 class ForecastRepositoryImpl @Inject constructor(
@@ -20,8 +21,10 @@ class ForecastRepositoryImpl @Inject constructor(
                 longitude = city.longitude,
             )
             Result.Success(response.toDomain(city))
+        } catch (e: CancellationException) {
+            throw e
         } catch (e: Exception) {
-            Log.error("Failed to fetch forecast for ${city.name}", e)
+            Log.error("Failed to fetch forecast", e)
             Result.fromException(e)
         }
     }
