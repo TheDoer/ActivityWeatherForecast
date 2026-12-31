@@ -2,7 +2,6 @@ package com.adonis.activityweatherforecast.data.di
 
 import com.adonis.activityweatherforecast.domain.repository.CityRepository
 import com.adonis.activityweatherforecast.domain.repository.ForecastRepository
-import com.adonis.activityweatherforecast.domain.usecase.GetActivitySuitabilityUseCase
 import com.adonis.activityweatherforecast.domain.usecase.GetForecastUseCase
 import com.adonis.activityweatherforecast.domain.usecase.SearchCitiesUseCase
 import dagger.Module
@@ -25,11 +24,5 @@ object UseCaseModule {
     @ViewModelScoped
     fun provideGetForecastUseCase(forecastRepository: ForecastRepository): GetForecastUseCase {
         return GetForecastUseCase(forecastRepository)
-    }
-
-    @Provides
-    @ViewModelScoped
-    fun provideGetActivitySuitabilityUseCase(): GetActivitySuitabilityUseCase {
-        return GetActivitySuitabilityUseCase()
     }
 }

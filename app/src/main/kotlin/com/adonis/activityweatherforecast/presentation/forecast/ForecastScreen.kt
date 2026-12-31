@@ -246,7 +246,7 @@ private fun ForecastContent(
                         }
 
                         DaysList(
-                            days = uiState.sortedByActivity,
+                            days = uiState.daysChronological,
                             selectedActivity = uiState.selectedActivity,
                             bestDay = uiState.bestDay,
                             onDayClick = onDayClick,

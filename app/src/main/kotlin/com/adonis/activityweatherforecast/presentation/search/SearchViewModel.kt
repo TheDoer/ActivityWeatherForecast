@@ -2,7 +2,6 @@ package com.adonis.activityweatherforecast.presentation.search
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.adonis.activityweatherforecast.domain.model.City
 import com.adonis.activityweatherforecast.domain.model.Result
 import com.adonis.activityweatherforecast.domain.repository.FavoritesRepository
 import com.adonis.activityweatherforecast.domain.usecase.SearchCitiesUseCase
@@ -62,10 +61,6 @@ class SearchViewModel @Inject constructor(
         } else {
             searchQueryFlow.tryEmit(query)
         }
-    }
-
-    fun onCitySelected(city: City) {
-        // Navigation handled by the UI layer via callback
     }
 
     fun onRetry() {
