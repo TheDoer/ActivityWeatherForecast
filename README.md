@@ -23,7 +23,17 @@ An Android app that helps users find the best days for activities based on weath
 
 ## Screenshots
 
-Screenshots are available in the [releases](https://github.com/TheDoer/ActivityWeatherForecast/releases) page alongside the APK.
+In order of use — search for a city, pick a result, compare the 7-day ranking, open a day for the score breakdown, then save it as a favorite for next time:
+
+| 1. Search | 2. Search results | 3. Forecast |
+|-----------|-------------------|-------------|
+| ![Search](screenshots/search.png) | ![Search results](screenshots/search-results.png) | ![Forecast](screenshots/forecast.png) |
+
+| 4. Day detail | 5. Day detail (score factors) | 6. Favorites |
+|---------------|-------------------------------|--------------|
+| ![Day detail](screenshots/day-detail.png) | ![Day detail conditions](screenshots/day-detail-conditions.png) | ![Favorites](screenshots/favorites.png) |
+
+Screenshots show Moscow in winter: a 100/100 indoor sightseeing day (overcast, snow), the 7-day activity ranking, and day detail with score factors and cross-activity comparison.
 
 ## Download
 
@@ -181,6 +191,12 @@ Indoor sightseeing inverts the outdoor logic — bad weather makes indoor activi
 | No offline mode | Weather data is time-sensitive; caching stale forecasts could mislead users |
 | Light theme only | Dark mode was out of scope for initial version |
 | Surfing scores are estimates | No wave data from API; uses weather proxies |
+
+## Potential Roadmap
+
+- **Evaluate the Open-Meteo Marine API for surfing.** Compare wave height, swell period, and direction against the current wind-based proxy on a set of coastal cities, and show "Not applicable" for inland locations instead of an estimated score. Only adopt it if coverage and data quality hold up; the current disclaimer stays until then.
+- **Add forecast caching.** Cache the last successful forecast per city (Room, with a short expiry and the existing "last updated" timestamp), so the app opens instantly and degrades gracefully offline instead of showing an error. Fresh data still wins on pull-to-refresh.
+- **Add dark mode.** Introduce a dark colour scheme alongside the current light theme, follow the system setting by default, and re-verify rating colours and screenshot coverage in both themes.
 
 ## Logging
 
