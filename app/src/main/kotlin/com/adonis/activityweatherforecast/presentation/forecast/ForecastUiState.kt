@@ -16,7 +16,7 @@ data class ForecastUiState(
     val isFavorite: Boolean = false,
     val lastUpdated: Instant? = null,
 ) {
-    val sortedByActivity: List<DailyWeather>
+    val daysChronological: List<DailyWeather>
         get() = dailyWeather.sortedBy { it.date }
 
     val bestDay: DailyWeather?
